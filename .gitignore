@@ -1,0 +1,10 @@
+target/
+*.class
+.DS_Store
+.idea/
+*.iml
+nb-configuration.xml
+secrets/
+.env
+*.dump
+*.jks
