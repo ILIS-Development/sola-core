@@ -1,0 +1,114 @@
+"""Shared by the tests of a running trial: a small browser, SQL and throwaway users (names start with zt_, or zj_ for create_job.py so that both can run at once)."""
+import hashlib, http.cookiejar, re, html.parser, secrets, shlex, subprocess, sys, urllib.error, urllib.parse, urllib.request
+from html import unescape
+
+BASE, PSQL = sys.argv[1].rstrip('/'), shlex.split(sys.argv[2])
+PW = secrets.token_urlsafe(12)
+OLD = hashlib.sha256(PW.encode()).hexdigest()
+PREFIX = 'zj' if sys.argv[0].endswith('create_job.py') else 'zt'
+results = []
+
+
+def sql(text):
+    r = subprocess.run(PSQL + ['-qAt', '-v', 'ON_ERROR_STOP=1'], input=text, capture_output=True, text=True)
+    if r.returncode:
+        raise SystemExit('SQL failed: ' + r.stderr)
+    return r.stdout.strip()
+
+
+def check(name, ok, detail=''):
+    results.append(ok)
+    print(('PASS  ' if ok else 'FAIL  ') + name + (f'  [{detail}]' if detail and not ok else ''))
+
+
+class Inputs(html.parser.HTMLParser):
+    def __init__(self, page):
+        super().__init__()
+        self.values, self.open_name = {}, None
+        self.feed(page)
+
+    def handle_starttag(self, tag, attrs):
+        a = dict(attrs)
+        if tag == 'input' and a.get('name') and a.get('type') not in ('submit', 'button', 'checkbox', 'radio'):
+            self.values[a['name']] = a.get('value') or ''
+        elif tag in ('textarea', 'select'):
+            self.open_name = a.get('name')
+            self.values[self.open_name] = ''
+        elif tag == 'option' and 'selected' in a and self.open_name:
+            self.values[self.open_name] = a.get('value') or ''
+
+    def handle_endtag(self, tag):
+        if tag in ('textarea', 'select'):
+            self.open_name = None
+
+    def handle_data(self, data):
+        if self.open_name and self.lasttag == 'textarea':
+            self.values[self.open_name] += data
+
+
+class Browser:
+    def __init__(self):
+        self.jar = http.cookiejar.CookieJar()
+        self.open_ = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(self.jar)).open
+
+    def get(self, path, data=None):
+        try:
+            r = self.open_(urllib.request.Request(BASE + path, data and urllib.parse.urlencode(data).encode()), timeout=30)
+        except urllib.error.HTTPError as e:
+            r = e
+        self.status, self.url, self.headers, self.raw = r.status, r.url, r.headers, r.read().decode()
+        self.text = unescape(self.raw)
+        return self
+
+    def post(self, path, form, **fields):
+        state = re.search(r'name="jakarta.faces.ViewState"[^>]*value="([^"]*)"', self.text).group(1)
+        nonce = re.search(r'nonce="([^"]+)"', self.text)  # PrimeFaces' script sends this back in a real browser
+        data = {form: form, 'jakarta.faces.ViewState': state, 'primefaces.nonce': nonce.group(1) if nonce else ''} | {f'{form}:{k}': v for k, v in fields.items()}
+        return self.get(path, data)
+
+    def submit(self, path, form, button, **changes):
+        """Sends every field on the page, as a real browser does, with the given changes."""
+        fields = {k.split(':', 1)[1]: v for k, v in Inputs(self.raw).values.items() if k.startswith(form + ':')}
+        return self.post(path, form, **(fields | changes | {button: ''}))
+
+    def session(self):
+        return next((c.value for c in self.jar if c.name == 'JSESSIONID'), None)
+
+    def login(self, user, password=PW):
+        self.get('/login.xhtml').post('/login.xhtml', 'login', user=user, password=password, go='')
+        return self
+
+    @property
+    def inside(self):
+        return self.url.endswith('/jobs.xhtml') and 'id="who"' in self.text
+
+    @property
+    def refused(self):
+        return self.status == 200 and self.url.endswith('/login.xhtml') and 'is not right' in self.text and not Browser.get(self, '/jobs.xhtml').inside
+
+    def find(self, **fields):
+        self.get('/jobs.xhtml').post('/jobs.xhtml', 'search', find='', **fields)
+        return self
+
+
+def clean():
+    like = f"LIKE '{PREFIX}\\_%'"
+    sql(f"""DELETE FROM system.login_attempt WHERE username {like}; DELETE FROM system.appuser_appgroup WHERE appuser_id {like};
+        DELETE FROM system.approle_appgroup WHERE appgroup_id {like}; DELETE FROM system.appuser WHERE id {like};
+        DELETE FROM system.appuser_historic WHERE id {like}; DELETE FROM system.appgroup WHERE id {like};""")
+
+
+def make_users(users):
+    """users: name -> (active, roles); roles None means all of them."""
+    clean()
+    for name, (active, roles) in users.items():
+        pick = 'code FROM system.approle' + ('' if roles is None else " WHERE code = ANY('{%s}')" % ','.join(roles))
+        sql(f"""INSERT INTO system.appuser (id, username, first_name, last_name, passwd, active) VALUES ('{name}', '{name}', 'Test', '{name}', '{OLD}', {active});
+            INSERT INTO system.appgroup (id, name) VALUES ('{name}', '{name}'); INSERT INTO system.appuser_appgroup (appuser_id, appgroup_id) VALUES ('{name}', '{name}');
+            INSERT INTO system.approle_appgroup (approle_code, appgroup_id) SELECT code, '{name}' FROM (SELECT {pick}) r;""")
+
+
+def finish():
+    clean()
+    print(f'{sum(results)} of {len(results)} passed')
+    sys.exit(0 if results and all(results) else 1)

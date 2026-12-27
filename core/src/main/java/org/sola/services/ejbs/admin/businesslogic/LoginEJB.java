@@ -29,6 +29,18 @@ public class LoginEJB extends AbstractEJB implements LoginEJBLocal {
     private static final String FIND_ROLES = "SELECT rolename FROM system.user_roles WHERE username = #{username}";
 
     @Override
+    public boolean startLogin(String userName) {
+        return Boolean.TRUE.equals(query("SELECT system.start_login(#{username}) AS vl", Map.of("username", userName)).get(0).get("vl"));
+    }
+
+    @Override
+    public void loginSucceeded(String userName) {
+        Map<String, Object> params = new HashMap<>(Map.of("username", userName));
+        params.put(CommonSqlProvider.PARAM_QUERY, "DELETE FROM system.login_attempt WHERE username = left(#{username}, 40)");
+        getRepository().bulkUpdate(params);
+    }
+
+    @Override
     public boolean checkPassword(String userName, String password) {
         List<HashMap> found = query(FIND_USER, Map.of("username", userName));
         String hash = found.isEmpty() ? null : (String) found.get(0).get("password_hash");

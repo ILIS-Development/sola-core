@@ -282,6 +282,8 @@ public class ClientMessage {
      * clichck066 - Fill in contact person last name.
      */
     public static final String CHECK_APP_CONTACT_PERSON_LASTNAME = CHECK + "066";
+    /** clichck110 - Only a lodged job can be changed. */
+    public static final String CHECK_APP_NOT_EDITABLE = CHECK + "110";
     /**
      * clichck067 - Numerator should be less or equal than denominator.
      */

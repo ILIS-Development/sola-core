@@ -175,4 +175,7 @@ public interface SystemEJBLocal extends AbstractEJBLocal {
      * SystemEJB.getEmailTask
      */
     EmailTask getEmailTask(String id);
+
+    /** True if this installation runs as State Land (setting "product-code" is "ssl"). Anything else runs as Registry, the default. */
+    boolean isStateLand();
 }

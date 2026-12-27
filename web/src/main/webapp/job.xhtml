@@ -3,6 +3,7 @@
   <ui:define name="content">
     <f:metadata><f:viewParam name="id" value="#{jobBean.id}"/><f:viewAction action="#{jobBean.load}"/></f:metadata>
     <h1>Job #{jobBean.job.nr}</h1>
+    <h:link id="edit" outcome="/job-edit" value="Change this job" rendered="#{jobBean.editable}"><f:param name="id" value="#{jobBean.id}"/></h:link>
     <dl>
 <div><dt>Status</dt><dd>#{labels.jobStatus(jobBean.job.statusCode)}</dd></div>
 <div><dt>Lodged</dt><dd><h:outputText value="#{jobBean.job.lodgingDatetime}"><f:convertDateTime pattern="d MMM yyyy" timeZone="#{labels.timeZone}"/></h:outputText></dd></div>
@@ -11,6 +12,10 @@
 <div><dt>Contact phone</dt><dd>#{jobBean.job.contactPerson.phone}</dd></div>
 <div><dt>Agent</dt><dd>#{jobBean.job.agent.name} #{jobBean.job.agent.lastName}</dd></div>
 <div><dt>Description</dt><dd>#{jobBean.job.description}</dd></div>
+<h:panelGroup rendered="#{jobBean.feesShown}">
+<div><dt>Fees, tax</dt><dd>#{jobBean.job.servicesFee}, #{jobBean.job.tax}</dd></div>
+<div><dt>Total to pay</dt><dd id="total">#{jobBean.job.totalFee}</dd></div>
+</h:panelGroup>
     </dl>
     <h2>Tasks</h2>
     <p:dataTable id="services" value="#{jobBean.job.serviceList}" var="r" emptyMessage="No tasks." size="small">

@@ -522,4 +522,9 @@ public class SystemEJB extends AbstractEJB implements SystemEJBLocal {
     public EmailTask getEmailTask(String id) {
         return getRepository().getEntity(EmailTask.class, id);
     }
+
+    @Override
+    public boolean isStateLand() {
+        return "ssl".equals(getSetting(ConfigConstants.PRODUCT_CODE, "sr"));
+    }
 }
