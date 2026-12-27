@@ -1,0 +1,25 @@
+# SOLA core trial: own network, own database. Settings come from the environment; passwords come from files in SOLA_SECRETS.
+name: sola-core
+services:
+  db:
+    image: postgis/postgis:16-3.5-alpine
+    environment:
+      POSTGRES_DB: sola
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_owner_password
+    secrets: [db_owner_password]
+    volumes: ["dbdata:/var/lib/postgresql/data"]
+    mem_limit: 512m
+    restart: "no"
+    healthcheck: {test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "sola"], interval: 5s, retries: 20}
+  web:
+    build: {context: .., dockerfile: deploy/Dockerfile}
+    image: local/sola-core
+    secrets: [db_app_password]
+    ports: ["${SOLA_LISTEN:-127.0.0.1:8088}:8080"]
+    depends_on: {db: {condition: service_healthy}}
+    mem_limit: 1400m
+    restart: "no"
+volumes: {dbdata: {}}
+secrets:
+  db_owner_password: {file: "${SOLA_SECRETS:?folder holding the password files}/db_owner_password"}
+  db_app_password: {file: "${SOLA_SECRETS}/db_app_password"}

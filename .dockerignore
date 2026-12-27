@@ -1,0 +1,3 @@
+.git
+**/target/*
+!web/target/sola.war

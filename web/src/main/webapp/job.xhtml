@@ -1,0 +1,42 @@
+<ui:composition template="/WEB-INF/page.xhtml" xmlns:ui="jakarta.faces.facelets" xmlns:h="jakarta.faces.html" xmlns:f="jakarta.faces.core" xmlns:p="primefaces">
+  <ui:define name="title">Job #{jobBean.job.nr}</ui:define>
+  <ui:define name="content">
+    <f:metadata><f:viewParam name="id" value="#{jobBean.id}"/><f:viewAction action="#{jobBean.load}"/></f:metadata>
+    <h1>Job #{jobBean.job.nr}</h1>
+    <dl>
+<div><dt>Status</dt><dd>#{labels.jobStatus(jobBean.job.statusCode)}</dd></div>
+<div><dt>Lodged</dt><dd><h:outputText value="#{jobBean.job.lodgingDatetime}"><f:convertDateTime pattern="d MMM yyyy" timeZone="#{labels.timeZone}"/></h:outputText></dd></div>
+<div><dt>Due</dt><dd><h:outputText value="#{jobBean.job.expectedCompletionDate}"><f:convertDateTime pattern="d MMM yyyy" timeZone="#{labels.timeZone}"/></h:outputText></dd></div>
+<div><dt>Contact</dt><dd>#{jobBean.job.contactPerson.name} #{jobBean.job.contactPerson.lastName}</dd></div>
+<div><dt>Contact phone</dt><dd>#{jobBean.job.contactPerson.phone}</dd></div>
+<div><dt>Agent</dt><dd>#{jobBean.job.agent.name} #{jobBean.job.agent.lastName}</dd></div>
+<div><dt>Description</dt><dd>#{jobBean.job.description}</dd></div>
+    </dl>
+    <h2>Tasks</h2>
+    <p:dataTable id="services" value="#{jobBean.job.serviceList}" var="r" emptyMessage="No tasks." size="small">
+      <p:column headerText="Task">#{labels.service(r.requestTypeCode)}</p:column>
+      <p:column headerText="Status">#{labels.serviceStatus(r.statusCode)}</p:column>
+      <p:column headerText="Lodged"><h:outputText value="#{r.lodgingDatetime}"><f:convertDateTime pattern="d MMM yyyy" timeZone="#{labels.timeZone}"/></h:outputText></p:column>
+      <p:column headerText="Notes">#{r.actionNotes}</p:column>
+    </p:dataTable>
+    <h2>Properties</h2>
+    <p:dataTable id="properties" value="#{jobBean.job.propertyList}" var="r" emptyMessage="No properties." size="small">
+      <p:column headerText="Property">#{r.nameFirstpart} #{r.nameLastpart}</p:column>
+      <p:column headerText="Area">#{r.area}</p:column>
+      <p:column headerText="Locality">#{r.locality}</p:column>
+      <p:column headerText="Manager">#{r.propertyManager}</p:column>
+    </p:dataTable>
+    <h2>Parcels</h2>
+    <p:dataTable id="parcels" value="#{jobBean.job.cadastreObjectList}" var="r" emptyMessage="No parcels." size="small">
+      <p:column headerText="Parcel">#{r.nameFirstpart} #{r.nameLastpart}</p:column>
+      <p:column headerText="Description">#{r.description}</p:column>
+    </p:dataTable>
+    <h2>Documents</h2>
+    <p:dataTable id="documents" value="#{jobBean.job.sourceList}" var="r" emptyMessage="No documents." size="small">
+      <p:column headerText="Number">#{r.laNr}</p:column>
+      <p:column headerText="Reference">#{r.referenceNr}</p:column>
+      <p:column headerText="Description">#{r.description}</p:column>
+      <p:column headerText="Recorded"><h:outputText value="#{r.recordation}"><f:convertDateTime pattern="d MMM yyyy" timeZone="#{labels.timeZone}"/></h:outputText></p:column>
+    </p:dataTable>
+  </ui:define>
+</ui:composition>

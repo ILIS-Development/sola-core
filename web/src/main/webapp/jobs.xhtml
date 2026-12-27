@@ -1,0 +1,46 @@
+<ui:composition template="/WEB-INF/page.xhtml" xmlns:ui="jakarta.faces.facelets" xmlns:h="jakarta.faces.html" xmlns:f="jakarta.faces.core" xmlns:p="primefaces">
+  <ui:define name="title">Jobs</ui:define>
+  <ui:define name="content">
+    <h1>Jobs</h1>
+    <h:form id="search" rendered="#{jobsBean.canSearch}">
+      <h2>Find a job</h2>
+      <p:messages id="messages"/>
+      <div class="fields">
+        <div><p:outputLabel for="nr" value="Job number"/><p:inputText id="nr" value="#{jobsBean.nr}"/></div>
+        <div><p:outputLabel for="description" value="Description"/><p:inputText id="description" value="#{jobsBean.description}"/></div>
+        <div><p:outputLabel for="contact" value="Contact"/><p:inputText id="contact" value="#{jobsBean.contactPerson}"/></div>
+        <div><p:outputLabel for="agent" value="Agent"/><p:inputText id="agent" value="#{jobsBean.agent}"/></div>
+        <div><p:outputLabel for="from" value="Lodged from"/><p:datePicker id="from" value="#{jobsBean.fromDate}" pattern="dd/MM/yyyy" showIcon="true"/></div>
+        <div><p:outputLabel for="to" value="Lodged to"/><p:datePicker id="to" value="#{jobsBean.toDate}" pattern="dd/MM/yyyy" showIcon="true"/></div>
+      </div>
+      <p:commandButton id="find" value="Find" action="#{jobsBean.find}" update="messages results"/>
+      <h:panelGroup id="results" layout="block">
+        <h:panelGroup rendered="#{jobsBean.found != null}">
+      <p:dataTable id="found" value="#{jobsBean.found}" var="j" rows="10" paginator="true" paginatorAlwaysVisible="false" emptyMessage="No jobs found. Fill in at least one box." stripedRows="true" size="small">
+        <p:column headerText="Job"><h:link outcome="/job" value="#{j.nr}"><f:param name="id" value="#{j.id}"/></h:link></p:column>
+        <p:column headerText="Status">#{labels.jobStatus(j.status)}</p:column>
+        <p:column headerText="Lodged"><h:outputText value="#{j.lodgingDatetime}"><f:convertDateTime pattern="d MMM yyyy" timeZone="#{labels.timeZone}"/></h:outputText></p:column>
+        <p:column headerText="Description">#{j.description}</p:column>
+        <p:column headerText="Tasks">#{j.serviceList.replace(',', ', ')}</p:column>
+        <p:column headerText="Contact">#{j.contactPerson}</p:column>
+        <p:column headerText="Agent">#{j.agent}</p:column>
+        <p:column headerText="Assigned to">#{j.assigneeName}</p:column>
+      </p:dataTable>
+        </h:panelGroup>
+      </h:panelGroup>
+    </h:form>
+    <h:panelGroup layout="block" rendered="#{jobsBean.assigned != null}">
+      <h2>Assigned</h2>
+      <p:dataTable id="assigned" value="#{jobsBean.assigned}" var="j" rows="10" paginator="true" paginatorAlwaysVisible="false" emptyMessage="No jobs are assigned." stripedRows="true" size="small">
+        <p:column headerText="Job"><h:link outcome="/job" value="#{j.nr}"><f:param name="id" value="#{j.id}"/></h:link></p:column>
+        <p:column headerText="Status">#{labels.jobStatus(j.status)}</p:column>
+        <p:column headerText="Lodged"><h:outputText value="#{j.lodgingDatetime}"><f:convertDateTime pattern="d MMM yyyy" timeZone="#{labels.timeZone}"/></h:outputText></p:column>
+        <p:column headerText="Description">#{j.description}</p:column>
+        <p:column headerText="Tasks">#{j.serviceList.replace(',', ', ')}</p:column>
+        <p:column headerText="Contact">#{j.contactPerson}</p:column>
+        <p:column headerText="Agent">#{j.agent}</p:column>
+        <p:column headerText="Assigned to">#{j.assigneeName}</p:column>
+      </p:dataTable>
+    </h:panelGroup>
+  </ui:define>
+</ui:composition>

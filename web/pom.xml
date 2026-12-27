@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0">
+  <modelVersion>4.0.0</modelVersion>
+  <parent><groupId>org.sola</groupId><artifactId>sola-core-parent</artifactId><version>0.1-SNAPSHOT</version></parent>
+  <artifactId>sola-web</artifactId>
+  <packaging>war</packaging>
+  <name>SOLA core: web pages</name>
+  <dependencies>
+    <dependency><groupId>org.sola</groupId><artifactId>sola-core</artifactId><version>${project.version}</version></dependency>
+    <dependency><groupId>jakarta.platform</groupId><artifactId>jakarta.jakartaee-api</artifactId></dependency>
+    <dependency><groupId>org.primefaces</groupId><artifactId>primefaces</artifactId></dependency>
+  </dependencies>
+  <build><finalName>sola</finalName></build>
+</project>
