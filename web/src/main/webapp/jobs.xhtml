@@ -2,6 +2,7 @@
   <ui:define name="title">Jobs</ui:define>
   <ui:define name="content">
     <h1>Jobs</h1>
+    <h:link id="new" outcome="/job-edit" value="New job" rendered="#{jobsBean.canCreate}"/>
     <h:form id="search" rendered="#{jobsBean.canSearch}">
       <h2>Find a job</h2>
       <p:messages id="messages"/>

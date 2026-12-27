@@ -26,11 +26,12 @@ public class SolaIdentityStore implements IdentityStore {
 
     public CredentialValidationResult validate(UsernamePasswordCredential credential) {
         String userName = credential.getCaller();
-        if (!login.checkPassword(userName, credential.getPasswordAsString())) {
+        if (!login.startLogin(userName) || !login.checkPassword(userName, credential.getPasswordAsString())) {
             // Line breaks removed so that a made-up user name cannot forge log entries
             LOG.log(Level.WARNING, "Login refused for user \"{0}\"", userName.replaceAll("\\p{Cntrl}", "?"));
             return CredentialValidationResult.INVALID_RESULT;
         }
+        login.loginSucceeded(userName);
         return new CredentialValidationResult(userName, login.getRoles(userName));
     }
 }

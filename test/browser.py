@@ -60,6 +60,13 @@ try:
     type_('search:nr',nr); t0=time.time(); click('search:find'); link=f"[...document.querySelectorAll('#search a')].find(a=>a.textContent.trim()==={json.dumps(nr)})"
     t('search lists the job without reloading the page',wait(link+'!=null'),c.js("document.getElementById('search').innerText")); print('     search took %.1f s'%(time.time()-t0)); shot('3-found'); bad+=c.js('blocked')
     c.js(link+'.click()'); t('the job opens',wait("location.pathname.endsWith('/job.xhtml')&&document.querySelector('h1').textContent.includes(%s)"%json.dumps(nr))); shot('4-job'); bad+=c.js('blocked')
+    # Change the job: the page must work with its menus, buttons and script protection. Not saved, so the trial data stays as it is.
+    t('the job can be opened for changes',c.js("document.getElementById('edit')!=null")); c.js("document.getElementById('edit').click()"); t('the change page opens',wait(el('job:save')+'!=null'))
+    c.js("document.getElementById('job:task').scrollIntoView({block:'center'})"); before=c.js("document.querySelectorAll('[id=\"job:tasks\"] tbody tr').length")
+    click('job:task'); time.sleep(.6); item="[...document.querySelectorAll('[id=\"job:task_panel\"] li')].filter(e=>e.offsetParent)[1]"; t('the task menu opens',wait(item+'!=null')); shot('5-menu')
+    x,y=c.js(f"(()=>{{const r={item}.getBoundingClientRect();return [r.left+20,r.top+r.height/2]}})()"); c.click(x,y); click('job:addTask')
+    t('a chosen task is added to the list',wait(f"document.querySelectorAll('[id=\"job:tasks\"] tbody tr').length=={before}+1")); type_('job:email','not an address'); click('job:save')
+    t('a mistake is explained on the page',wait("document.body.innerText.includes('Invalid email format')"),c.js('document.body.innerText')[:300]); time.sleep(.5); t('and is in view beside the Save button',c.js("(()=>{const r=document.querySelector('[id=\"job:messages\"] li').getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight})()")); shot('6-edit'); bad+=c.js('blocked')
     click('session:logout'); t('logging out returns to the login page',wait(el('login:go')+'!=null'))
     t('nothing blocked by the script protection',not bad,bad[:3]); t('no page errors',not c.errs,c.errs[:2])
 finally: ch.terminate(); ch.wait(10)

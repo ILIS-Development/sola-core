@@ -7,7 +7,10 @@ import jakarta.inject.Named;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import org.sola.services.ejb.application.businesslogic.ApplicationEJBLocal;
+import org.sola.common.RolesConstants;
 import org.sola.services.ejb.application.repository.entities.Application;
+import org.sola.services.ejb.application.repository.entities.ApplicationStatusType;
+import org.sola.services.ejb.system.businesslogic.SystemEJBLocal;
 
 /** One job, opened from its address: job.xhtml?id=... */
 @Named
@@ -16,6 +19,9 @@ public class JobBean {
 
     @EJB
     private ApplicationEJBLocal applications;
+
+    @EJB
+    private SystemEJBLocal system;
 
     private String id;
     private Application job;
@@ -36,6 +42,16 @@ public class JobBean {
 
     public void setId(String id) {
         this.id = id;
+    }
+
+    public boolean isEditable() {
+        return job != null && ApplicationStatusType.LODGED.equals(job.getStatusCode())
+                && FacesContext.getCurrentInstance().getExternalContext().isUserInRole(RolesConstants.APPLICATION_EDIT_APPS);
+    }
+
+    /** Only Registry charges fees. */
+    public boolean isFeesShown() {
+        return !system.isStateLand();
     }
 
     public Application getJob() {

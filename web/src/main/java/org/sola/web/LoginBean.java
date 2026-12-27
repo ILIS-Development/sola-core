@@ -37,7 +37,8 @@ public class LoginBean {
             case SEND_CONTINUE -> faces.responseComplete();
             case SUCCESS -> external.redirect(external.getRequestContextPath() + "/jobs.xhtml");
             default -> faces.addMessage(null, new FacesMessage(FacesMessage.SEVERITY_ERROR,
-                    "The user name or password is not right, or the account is not active.", null));
+                    "The user name or password is not right, or the account is not active. "
+                    + "After 5 wrong tries you have to wait 15 minutes.", null));
         }
     }
 

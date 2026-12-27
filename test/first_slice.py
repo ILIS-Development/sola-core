@@ -1,81 +1,12 @@
 #!/usr/bin/env python3
 """Tests login, permissions, job search and opening a job against a running trial with DEMO data. It changes the trial database, and puts it back.
 Usage: first_slice.py <base url> <command that runs psql on the trial database>"""
-import hashlib, http.cookiejar, re, secrets, shlex, subprocess, sys, urllib.error, urllib.parse, urllib.request
-from html import unescape
-
-BASE, PSQL = sys.argv[1].rstrip('/'), shlex.split(sys.argv[2])
-PW = secrets.token_urlsafe(12)
-OLD = hashlib.sha256(PW.encode()).hexdigest()
-results = []
-
-
-def sql(text):
-    r = subprocess.run(PSQL + ['-qAt', '-v', 'ON_ERROR_STOP=1'], input=text, capture_output=True, text=True)
-    if r.returncode:
-        raise SystemExit('SQL failed: ' + r.stderr)
-    return r.stdout.strip()
-
-
-def check(name, ok, detail=''):
-    results.append(ok)
-    print(('PASS  ' if ok else 'FAIL  ') + name + (f'  [{detail}]' if detail and not ok else ''))
-
-
-class Browser:
-    def __init__(self):
-        self.jar = http.cookiejar.CookieJar()
-        self.open_ = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(self.jar)).open
-
-    def get(self, path, data=None):
-        try:
-            r = self.open_(urllib.request.Request(BASE + path, data and urllib.parse.urlencode(data).encode()), timeout=30)
-        except urllib.error.HTTPError as e:
-            r = e
-        self.status, self.url, self.headers, self.text = r.status, r.url, r.headers, unescape(r.read().decode())
-        return self
-
-    def post(self, path, form, **fields):
-        state = re.search(r'name="jakarta.faces.ViewState"[^>]*value="([^"]*)"', self.text).group(1)
-        nonce = re.search(r'nonce="([^"]+)"', self.text)  # PrimeFaces' script sends this back in a real browser
-        data = {form: form, 'jakarta.faces.ViewState': state, 'primefaces.nonce': nonce.group(1) if nonce else ''} | {f'{form}:{k}': v for k, v in fields.items()}
-        return self.get(path, data)
-
-    def session(self):
-        return next((c.value for c in self.jar if c.name == 'JSESSIONID'), None)
-
-    def login(self, user, password=PW):
-        self.get('/login.xhtml').post('/login.xhtml', 'login', user=user, password=password, go='')
-        return self
-
-    @property
-    def inside(self):
-        return self.url.endswith('/jobs.xhtml') and 'id="who"' in self.text
-
-    @property
-    def refused(self):
-        return self.status == 200 and self.url.endswith('/login.xhtml') and 'is not right' in self.text and not Browser.get(self, '/jobs.xhtml').inside
-
-    def find(self, **fields):
-        self.get('/jobs.xhtml').post('/jobs.xhtml', 'search', find='', **fields)
-        return self
-
+from trial import *
 
 USERS = {'zt_all': ('true', None), 'zt_view': ('true', ['ApplnView', 'DashbrdViewAssign']), 'zt_none': ('true', []),
          'zt_off': ('false', None), 'zt_old': ('true', ['ApplnView'])}
 
-
-def clean():
-    sql("""DELETE FROM system.appuser_appgroup WHERE appuser_id LIKE 'zt\\_%'; DELETE FROM system.approle_appgroup WHERE appgroup_id LIKE 'zt\\_%';
-        DELETE FROM system.appuser WHERE id LIKE 'zt\\_%'; DELETE FROM system.appuser_historic WHERE id LIKE 'zt\\_%'; DELETE FROM system.appgroup WHERE id LIKE 'zt\\_%';""")
-
-
-clean()
-for name, (active, roles) in USERS.items():
-    pick = 'code FROM system.approle' + ('' if roles is None else " WHERE code = ANY('{%s}')" % ','.join(roles))
-    sql(f"""INSERT INTO system.appuser (id, username, first_name, last_name, passwd, active) VALUES ('{name}', '{name}', 'Test', '{name}', '{OLD}', {active});
-        INSERT INTO system.appgroup (id, name) VALUES ('{name}', '{name}'); INSERT INTO system.appuser_appgroup (appuser_id, appgroup_id) VALUES ('{name}', '{name}');
-        INSERT INTO system.approle_appgroup (approle_code, appgroup_id) SELECT code, '{name}' FROM (SELECT {pick}) r;""")
+make_users(USERS)
 # A second change, so that the old hash is also in the history; and a password last changed 100 days ago
 sql("UPDATE system.appuser SET description = 'x' WHERE id LIKE 'zt\\_%'")
 sql("""ALTER TABLE system.appuser DISABLE TRIGGER USER; UPDATE system.appuser SET change_time = now() - interval '100 days' WHERE id = 'zt_old';
@@ -181,5 +112,4 @@ finally:
         UPDATE application.application SET {assignee} WHERE id = '{job}' AND assignee_id = 'zt_view';
         UPDATE party.party SET redact_code = NULL WHERE id = '{contact}' AND redact_code IS NOT NULL""")
     clean()
-print(f'{sum(results)} of {len(results)} passed')
-sys.exit(0 if all(results) else 1)
+finish()

@@ -27,6 +27,10 @@
  */
 package org.sola.services.ejb.application.businesslogic;
 
+import org.sola.services.ejb.party.repository.entities.Party;
+import java.util.logging.Level;
+import org.sola.services.common.logging.LogUtility;
+import org.sola.common.messaging.ClientMessage;
 import java.io.Serializable;
 import java.math.BigDecimal;
 import java.util.*;
@@ -160,15 +164,23 @@ public class ApplicationEJB extends AbstractEJB implements ApplicationEJBLocal {
             }
         }
 
-        // State Land updates. Set the current user as the assigned user.  
-        application.setAssigneeId(adminEJB.getCurrentUser().getId());
-        application.setAssignedDatetime(application.getLodgingDatetime());
-        calculateCompletionDates(application);
-        //calculateFeesAndDates(application);
+        checkBeforeSave(application);
         treatApplicationSources(application);
-        //application.getContactPerson().setTypeCode(Party.TYPE_CODE_NATURAL_PERSON);
-        application = getRepository().saveEntity(application);
-        //checkSpatialUnitsStatus(application, languageCode);
+        if (systemEJB.isStateLand()) {
+            // Assigned to the user who creates it. No fees or parcel checks.
+            application.setAssigneeId(adminEJB.getCurrentUser().getId());
+            application.setAssignedDatetime(application.getLodgingDatetime());
+            calculateCompletionDates(application);
+            application = getRepository().saveEntity(application);
+        } else {
+            application.setAssigneeId(null);
+            application.setAssignedDatetime(null);
+            calculateFeesAndDates(application);
+            application.getContactPerson().setTypeCode(Party.TYPE_CODE_NATURAL_PERSON);
+            application = getRepository().saveEntity(application);
+            checkSpatialUnitsStatus(application, languageCode);
+            warnIfEmailsExpected();
+        }
 
         return application;
     }
@@ -258,6 +270,9 @@ public class ApplicationEJB extends AbstractEJB implements ApplicationEJBLocal {
         Money totalValue = new Money(BigDecimal.ZERO);
         if (application.getPropertyList() != null) {
             for (ApplicationProperty prop : application.getPropertyList()) {
+                if (prop.toRemove()) {
+                    continue; // being removed by this save, so not charged for
+                }
                 if (prop.getArea() != null) {
                     totalArea = totalArea.add(prop.getArea().abs());
                 }
@@ -276,6 +291,9 @@ public class ApplicationEJB extends AbstractEJB implements ApplicationEJBLocal {
         Money servicesFeeTotal = new Money(BigDecimal.ZERO);
         if (application.getServiceList() != null) {
             for (Service ser : application.getServiceList()) {
+                if (ser.toRemove()) {
+                    continue; // being removed by this save, so not charged for
+                }
                 Money baseFee = new Money(BigDecimal.ZERO);
                 Money areaFee = new Money(BigDecimal.ZERO);
                 Money valueFee = new Money(BigDecimal.ZERO);
@@ -334,6 +352,14 @@ public class ApplicationEJB extends AbstractEJB implements ApplicationEJBLocal {
         if (application.isNew() && !isInRole(RolesConstants.APPLICATION_CREATE_APPS)) {
             throw new SOLAAccessException();
         }
+        if (!application.isNew()) {
+            // Until now only the desktop screens checked these two
+            if (!isInRole(RolesConstants.APPLICATION_EDIT_APPS)) {
+                throw new SOLAAccessException();
+            }
+            checkIsLodged(application.getId());
+        }
+        checkBeforeSave(application);
         Date now = DateUtility.now();
         if (application.getServiceList() != null) {
             List<RequestType> requestTypes = this.getRequestTypes("en");
@@ -348,12 +374,68 @@ public class ApplicationEJB extends AbstractEJB implements ApplicationEJBLocal {
             }
         }
 
-        //calculateLodgementFees(application);
+        boolean registry = !systemEJB.isStateLand();
+        if (registry) {
+            calculateLodgementFees(application);
+        }
         treatApplicationSources(application);
         application = getRepository().saveEntity(application);
-        //checkSpatialUnitsStatus(application, languageCode);
+        if (registry) {
+            checkSpatialUnitsStatus(application, languageCode);
+            warnIfEmailsExpected();
+        }
 
         return application;
+    }
+
+    /** A job can be changed only while its status is "lodged". */
+    private void checkIsLodged(String applicationId) {
+        Map<String, Object> params = new HashMap<String, Object>();
+        params.put(CommonSqlProvider.PARAM_QUERY, "SELECT status_code FROM application.application WHERE id = #{id}");
+        params.put("id", applicationId);
+        require(ApplicationStatusType.LODGED.equals(getRepository().getScalar(String.class, params)), ClientMessage.CHECK_APP_NOT_EDITABLE);
+    }
+
+    /**
+     * The checks the desktop screens made before saving. Both applications need at least one task, and a valid email address and phone number if given.
+     * Registry also needs the contact's name, last name, address and, for a new job, gender.
+     */
+    private void checkBeforeSave(Application application) {
+        require(application.getServiceList() != null && application.getServiceList().stream().anyMatch(service -> !service.toRemove()),
+                ClientMessage.CHECK_APP_SERVICES_NOT_EMPTY);
+        boolean registry = !systemEJB.isStateLand();
+        Party contact = application.getContactPerson();
+        if (contact == null) {
+            // An id without a person means that the user is not cleared to see the person, and so is not changing them
+            require(!registry || !application.isNew() && application.getContactPersonId() != null, ClientMessage.CHECK_APP_CONTACT_PERSON_NULL);
+            return;
+        }
+        if (contact.isRedacted()) {
+            return;
+        }
+        require(StringUtility.isEmpty(contact.getEmail()) || contact.getEmail().matches("[^@\\s]+@[^@\\s]+\\.[^@\\s]+"),
+                ClientMessage.CHECK_INVALID_EMAIL);
+        require(StringUtility.isEmpty(contact.getPhone()) || contact.getPhone().matches("\\+?[0-9\\s]+"), ClientMessage.CHECK_INVALID_PHONE);
+        if (registry) {
+            require(!StringUtility.isEmpty(contact.getName()), ClientMessage.CHECK_APP_CONTACT_PERSON_NAME);
+            require(!StringUtility.isEmpty(contact.getLastName()), ClientMessage.CHECK_APP_CONTACT_PERSON_LASTNAME);
+            require(contact.getAddress() != null && !StringUtility.isEmpty(contact.getAddress().getDescription()),
+                    ClientMessage.CHECK_APP_CONTACT_PERSON_ADDRESS);
+            require(!application.isNew() || contact.getGenderCode() != null, ClientMessage.CHECK_NOTNULL_GENDER);
+        }
+    }
+
+    private static void require(boolean ok, String messageCode) {
+        if (!ok) {
+            throw new SOLAException(messageCode);
+        }
+    }
+
+    /** Registry can email people about a job. That part is not in sola-core yet, so say so rather than skip it silently. */
+    private void warnIfEmailsExpected() {
+        if ("1".equals(systemEJB.getSetting("email-enable-email-service", "0"))) {
+            LogUtility.log("The email service is on, but sola-core does not send Registry's emails about jobs yet", Level.WARNING);
+        }
     }
 
     /**

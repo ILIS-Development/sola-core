@@ -1,0 +1,72 @@
+<ui:composition template="/WEB-INF/page.xhtml" xmlns:ui="jakarta.faces.facelets" xmlns:h="jakarta.faces.html" xmlns:f="jakarta.faces.core" xmlns:p="primefaces">
+  <ui:define name="title">#{jobEditBean.id == null ? 'New job' : 'Change job '.concat(jobEditBean.form.nr)}</ui:define>
+  <ui:define name="content">
+    <f:metadata><f:viewParam name="id" value="#{jobEditBean.id}"/><f:viewAction action="#{jobEditBean.load}"/></f:metadata>
+    <h1>#{jobEditBean.id == null ? 'New job' : 'Change job '.concat(jobEditBean.form.nr)}</h1>
+    <h:form id="job">
+      <p:messages id="messages"/>
+      <h2>Tasks</h2>
+      <h:panelGroup id="tasks" layout="block">
+        <p:dataTable id="taskList" value="#{jobEditBean.form.tasks}" var="line" emptyMessage="No tasks yet. A job needs at least one." size="small">
+          <p:column headerText="Task">#{labels.service(line.task)}</p:column>
+          <p:column headerText=""><p:commandButton value="Remove" action="#{jobEditBean.removeTask(line)}" rendered="#{!line.saved}" process="@this" update="job:tasks" styleClass="ui-button-secondary"/></p:column>
+        </p:dataTable>
+        <div class="add">
+          <div><p:outputLabel for="task" value="Task to add"/>
+            <p:selectOneMenu id="task" value="#{jobEditBean.newTask.task}" filter="true" filterMatchMode="contains">
+              <f:selectItem itemLabel="Choose..." itemValue=""/>
+              <f:selectItems value="#{jobEditBean.taskTypes}" var="t" itemLabel="#{t.displayValue}" itemValue="#{t.code}"/>
+            </p:selectOneMenu></div>
+          <p:commandButton id="addTask" value="Add task" action="#{jobEditBean.addTask}" process="@this task" update="tasks messages" styleClass="ui-button-secondary"/>
+        </div>
+      </h:panelGroup>
+
+      <h2>Contact</h2>
+      <p:outputPanel rendered="#{jobEditBean.form.contactProtected}">This job has a protected contact. You are not cleared to see or change them.</p:outputPanel>
+      <h:panelGroup layout="block" styleClass="fields" rendered="#{!jobEditBean.form.contactProtected}">
+        <div><p:outputLabel for="name" value="#{jobEditBean.registry ? 'First name *' : 'First name'}"/><p:inputText id="name" value="#{jobEditBean.form.name}" maxlength="255"/></div>
+        <div><p:outputLabel for="lastName" value="#{jobEditBean.registry ? 'Last name *' : 'Last name'}"/><p:inputText id="lastName" value="#{jobEditBean.form.lastName}" maxlength="50"/></div>
+        <h:panelGroup layout="block" rendered="#{jobEditBean.registry}"><p:outputLabel for="gender" value="Gender *"/>
+          <p:selectOneMenu id="gender" value="#{jobEditBean.form.gender}">
+            <f:selectItem itemLabel="Choose..." itemValue=""/>
+            <f:selectItems value="#{jobEditBean.genders}" var="g" itemLabel="#{g.displayValue}" itemValue="#{g.code}"/>
+          </p:selectOneMenu></h:panelGroup>
+        <div><p:outputLabel for="phone" value="Phone"/><p:inputText id="phone" value="#{jobEditBean.form.phone}" maxlength="15"/></div>
+        <div><p:outputLabel for="email" value="Email"/><p:inputText id="email" value="#{jobEditBean.form.email}" maxlength="50"/></div>
+        <div><p:outputLabel for="address" value="#{jobEditBean.registry ? 'Address *' : 'Address'}"/><p:inputText id="address" value="#{jobEditBean.form.address}" maxlength="255"/></div>
+      </h:panelGroup>
+
+      <h2>Job</h2>
+      <div class="fields">
+        <div><p:outputLabel for="agent" value="Agent"/>
+          <p:selectOneMenu id="agent" value="#{jobEditBean.form.agentId}" filter="true" filterMatchMode="contains">
+            <f:selectItem itemLabel="None" itemValue=""/>
+            <f:selectItems value="#{jobEditBean.agents}" var="a" itemLabel="#{a.name} #{a.lastName}" itemValue="#{a.id}"/>
+          </p:selectOneMenu></div>
+        <div><p:outputLabel for="description" value="Description"/><p:inputTextarea id="description" value="#{jobEditBean.form.description}" rows="3" autoResize="false"/></div>
+      </div>
+
+      <h2>Properties</h2>
+      <h:panelGroup id="properties" layout="block">
+        <p:dataTable id="propertyList" value="#{jobEditBean.form.properties}" var="line" emptyMessage="No properties." size="small">
+          <p:column headerText="Property">#{line.firstPart} #{line.lastPart}</p:column>
+          <p:column headerText="Area (m²)">#{line.area}</p:column>
+          <p:column headerText="Value">#{line.value}</p:column>
+          <p:column headerText=""><p:commandButton value="Remove" action="#{jobEditBean.removeProperty(line)}" process="@this" update="job:properties" styleClass="ui-button-secondary"/></p:column>
+        </p:dataTable>
+        <div class="add">
+          <div><p:outputLabel for="firstPart" value="First part"/><p:inputText id="firstPart" value="#{jobEditBean.newProperty.firstPart}" maxlength="20"/></div>
+          <div><p:outputLabel for="lastPart" value="Last part"/><p:inputText id="lastPart" value="#{jobEditBean.newProperty.lastPart}" maxlength="20"/></div>
+          <div><p:outputLabel for="area" value="Area (m²)"/><p:inputText id="area" value="#{jobEditBean.newProperty.area}" converterMessage="Area must be a number."><f:validateDoubleRange minimum="0" maximum="999999999999"/></p:inputText></div>
+          <div><p:outputLabel for="value" value="Value"/><p:inputText id="value" value="#{jobEditBean.newProperty.value}" converterMessage="Value must be a number."><f:validateDoubleRange minimum="0" maximum="999999999999"/></p:inputText></div>
+          <p:commandButton id="addProperty" value="Add property" action="#{jobEditBean.addProperty}" process="@this firstPart lastPart area value" update="properties messages" styleClass="ui-button-secondary"/>
+        </div>
+      </h:panelGroup>
+
+      <div class="actions">
+        <p:commandButton id="save" value="Save" action="#{jobEditBean.save}" update="messages tasks properties"/>
+        <h:link value="Cancel" outcome="#{jobEditBean.id == null ? '/jobs' : '/job'}"><f:param name="id" value="#{jobEditBean.id}" disable="#{jobEditBean.id == null}"/></h:link>
+      </div>
+    </h:form>
+  </ui:define>
+</ui:composition>

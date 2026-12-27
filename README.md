@@ -1,7 +1,7 @@
 # SOLA core
 
 A shared, web based core for SOLA Registry and SOLA State Land, being built by ILIS-Development from FAO's open source SOLA software.
-Not an official FAO project. **Early work: a first trial only, not for real use.** It can log in, find a State Land job and open it (read only).
+Not an official FAO project. **Early work: a first trial only, not for real use.** It can log in, and find, open, create and change a job, as State Land or as Registry.
 
 ## Aim
 One set of server code and one database structure. Settings decide whether an installation runs as Registry, State Land or both.
@@ -21,10 +21,10 @@ Needs only Docker. The database is not included: restore a State Land database (
 
 1. `build/build.sh` compiles, runs the unit tests and makes `web/target/sola.war`.
 2. Make a folder with two password files, `db_owner_password` and `db_app_password`, and give its path in `SOLA_SECRETS`.
-3. In `deploy`: `docker compose up -d --wait db`, restore the database, run `db/01-app-user.sql` and `db/02-login.sql`, then `docker compose up -d --build web`.
-4. Open `http://127.0.0.1:8088/sola/`. `test/first_slice.py` and `test/browser.py` check a running trial.
+3. In `deploy`: `docker compose up -d --wait db`, restore the database, run the scripts in `db/` in order, then `docker compose up -d --build web`.
+4. Open `http://127.0.0.1:8088/sola/`. The scripts in `test/` check a running trial.
 
-Before real use it needs HTTPS (with the session cookie marked secure) and a limit on repeated login attempts.
+Before real use it needs HTTPS (with the session cookie marked secure).
 
 ## Working here
 `main` is protected: every change is made on a branch and merged by pull request. A change to an action that exists in both applications needs a test

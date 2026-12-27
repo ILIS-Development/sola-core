@@ -32,10 +32,12 @@ public class JobsBean implements Serializable {
     private List<ApplicationSearchResult> assigned;
     private List<ApplicationSearchResult> found;
     private boolean canSearch;
+    private boolean canCreate;
 
     @PostConstruct
     void load() {
         ExternalContext external = FacesContext.getCurrentInstance().getExternalContext();
+        canCreate = external.isUserInRole(RolesConstants.APPLICATION_CREATE_APPS);
         canSearch = external.isUserInRole(RolesConstants.APPLICATION_VIEW_APPS);
         if (external.isUserInRole(RolesConstants.DASHBOARD_VIEW_ASSIGNED_APPS)) {
             assigned = search.getAssignedJobs(Labels.LANGUAGE);
@@ -52,6 +54,10 @@ public class JobsBean implements Serializable {
         params.setFromDate(fromDate);
         params.setToDate(toDate == null ? null : DateUtility.maximizeDate(toDate));
         found = search.searchApplications(params);
+    }
+
+    public boolean isCanCreate() {
+        return canCreate;
     }
 
     public boolean isCanSearch() {

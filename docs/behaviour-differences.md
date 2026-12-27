@@ -5,11 +5,18 @@ cadastre, transaction, source and party. Of the 153 actions in both applications
 
 Rule: Registry's behaviour is the default. State Land's is kept beside it and chosen by a setting. Each needs a test of both behaviours before it is moved here.
 
+**The setting:** `product-code` in `system.setting`, which both applications already have. `ssl` is State Land; anything else, or no setting, is Registry.
+In the code: `SystemEJB.isStateLand()`. Settings are kept in memory, so restart after changing it by SQL.
+
+**Moved so far, tested both ways** (`test/create_job.py`, `test/as_registry.sh`): `createApplication` and `saveApplication`, except Registry's emails.
+If the email service is on, the server log warns that they are not sent.
+
 ## Real differences
 | Subject | Actions | Registry | State Land |
 |---|---|---|---|
 | Emails to related people | Create and save application; approve, archive, cancel, despatch, lapse, requisition, withdraw; service complete, revert, cancel (12 actions) | Sends an email, if the email service is on (it is off as shipped) | No email |
 | Fees and parcel checks | `createApplication`, `saveApplication` | Calculates fees; checks parcels | Neither. On creating, calculates completion dates only |
+| Contact on a job | Desktop screens, before saving | Name, last name and address needed; gender too on a new job | Nothing needed (the check is switched off) |
 | Assignment on lodging | `createApplication` | Not assigned by this action; sets the contact as a natural person | Assigned to the current user; contact not changed |
 | Notations on approval | `approveTransaction` | Changes the status of the transaction's property notations | Does not |
 | People to notify | `getNotifyParties` | Searches properties | Searches state land |
@@ -27,3 +34,10 @@ Not compared yet: search, admin and system components, and business rules with t
 | Permission check when nobody is logged in | Allowed inside the code (`LocalInfo.isInRole`) | Refused |
 | Database user of the application | Database owner | Limited user: can change records, not the structure |
 | Protected contact or agent (`redact_code`) in job lists | Name hidden on the job, but shown in the lists | Shown as "Restricted" in the lists too, and cannot be found by searching for the name |
+| Checks before a job is saved | Made only by the desktop screens | Made by the server: at least one task, a valid email address and phone number, Registry's contact rules |
+| Changing a job that is no longer "lodged", or without the "edit" role | Prevented only by the desktop screens | Refused by the server |
+| Phone numbers | Digits and spaces | A leading "+" is allowed too |
+| Fees when a property or task is removed | Still counted until the next save | Not counted |
+| Repeated wrong passwords | No limit | After 5 in 15 minutes the user name has to wait |
+
+Worth knowing: fee rates are stored to two decimals, in both applications, so the smallest fee based on value is 1% of the value.
