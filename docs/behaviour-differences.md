@@ -25,6 +25,8 @@ If the email service is on, the server log warns that they are not sent.
 ## Written differently, expected to have the same effect (to confirm by test)
 `getService` (Registry also accepts an empty id) and `getAgents`.
 
+Document storage (`digitalarchive`) was compared 2026-12-27: no difference between the two applications.
+
 Not compared yet: search, admin and system components, and business rules with the same name.
 
 ## Changed on purpose in sola-core, for both applications
@@ -38,6 +40,11 @@ Not compared yet: search, admin and system components, and business rules with t
 | Changing a job that is no longer "lodged", or without the "edit" role | Prevented only by the desktop screens | Refused by the server |
 | Phone numbers | Digits and spaces | A leading "+" is allowed too |
 | Fees when a property or task is removed | Still counted until the next save | Not counted |
+| File of a classified or protected document | Given to anyone with the role to view jobs or documents who had its id | Only to users cleared for every document record that uses the file, and opened through a job they may see |
+| Taking a protected document off a job | Not checked by the server | Refused if the user may not read it |
+| Kinds of file | PDF, PNG, JPG and TIF, judged by the file name | The same kinds, judged by the contents |
+| Size of a file | No limit in the desktop applications | The setting `max-file-size` (10 MB as shipped), which SOLA had but did not use here |
+| Shared scan folder | Files are picked from it | Not included: files are chosen in the browser |
 | Repeated wrong passwords | No limit | After 5 in 15 minutes the user name has to wait |
 
 Worth knowing: fee rates are stored to two decimals, in both applications, so the smallest fee based on value is 1% of the value.

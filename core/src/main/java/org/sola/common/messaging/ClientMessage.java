@@ -282,6 +282,10 @@ public class ClientMessage {
      * clichck066 - Fill in contact person last name.
      */
     public static final String CHECK_APP_CONTACT_PERSON_LASTNAME = CHECK + "066";
+    /** clichck111 - The file is not a PDF, PNG, JPG or TIF. */
+    public static final String CHECK_FILE_KIND = CHECK + "111";
+    /** clichck112 - The file is larger than the setting max-file-size. */
+    public static final String CHECK_FILE_SIZE = CHECK + "112";
     /** clichck110 - Only a lodged job can be changed. */
     public static final String CHECK_APP_NOT_EDITABLE = CHECK + "110";
     /**

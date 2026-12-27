@@ -1,5 +1,6 @@
 package org.sola.web;
 
+import org.sola.services.ejb.source.businesslogic.SourceEJBLocal;
 import jakarta.annotation.PostConstruct;
 import jakarta.ejb.EJB;
 import jakarta.faces.view.ViewScoped;
@@ -22,16 +23,20 @@ public class Labels implements Serializable {
 
     @EJB
     private transient ApplicationEJBLocal applications;
+    @EJB
+    private transient SourceEJBLocal sources;
 
     private final Map<String, String> jobStatus = new HashMap<>();
     private final Map<String, String> service = new HashMap<>();
     private final Map<String, String> serviceStatus = new HashMap<>();
+    private final Map<String, String> document = new HashMap<>();
 
     @PostConstruct
     void load() {
         fill(jobStatus, applications.getApplicationStatusTypes(LANGUAGE));
         fill(service, applications.getRequestTypes(LANGUAGE));
         fill(serviceStatus, applications.getServiceStatusTypes(LANGUAGE));
+        fill(document, sources.getSourceTypes(LANGUAGE));
     }
 
     private static void fill(Map<String, String> labels, List<? extends AbstractCodeEntity> codes) {
@@ -49,6 +54,10 @@ public class Labels implements Serializable {
 
     public String service(String code) {
         return service.getOrDefault(code, code);
+    }
+
+    public String document(String code) {
+        return document.getOrDefault(code, code);
     }
 
     public String serviceStatus(String code) {

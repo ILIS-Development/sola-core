@@ -16,7 +16,7 @@ dd { margin: 0; }
 .fields .ui-datepicker, .fields .p-datepicker { display: flex; }
 .fields .p-datepicker .ui-inputfield { flex: 1; width: auto; min-width: 0; }
 .fields textarea { width: 100%; box-sizing: border-box; }
-.fields .ui-selectonemenu { width: 100%; box-sizing: border-box; }
+.fields .ui-selectonemenu { width: 100%; min-width: 0 !important; box-sizing: border-box; }
 .add { display: flex; flex-wrap: wrap; gap: .8rem 1.2rem; align-items: flex-end; margin-top: .8rem; }
 .add label { display: block; font-size: .85rem; margin-bottom: .2rem; }
 .add .ui-selectonemenu { min-width: 20rem; }

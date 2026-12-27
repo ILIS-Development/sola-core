@@ -11,8 +11,8 @@
         <div><p:outputLabel for="description" value="Description"/><p:inputText id="description" value="#{jobsBean.description}"/></div>
         <div><p:outputLabel for="contact" value="Contact"/><p:inputText id="contact" value="#{jobsBean.contactPerson}"/></div>
         <div><p:outputLabel for="agent" value="Agent"/><p:inputText id="agent" value="#{jobsBean.agent}"/></div>
-        <div><p:outputLabel for="from" value="Lodged from"/><p:datePicker id="from" value="#{jobsBean.fromDate}" pattern="dd/MM/yyyy" showIcon="true"/></div>
-        <div><p:outputLabel for="to" value="Lodged to"/><p:datePicker id="to" value="#{jobsBean.toDate}" pattern="dd/MM/yyyy" showIcon="true"/></div>
+        <div><p:outputLabel for="from" value="Lodged from"/><p:datePicker showOnFocus="false" id="from" value="#{jobsBean.fromDate}" pattern="dd/MM/yyyy" showIcon="true"/></div>
+        <div><p:outputLabel for="to" value="Lodged to"/><p:datePicker showOnFocus="false" id="to" value="#{jobsBean.toDate}" pattern="dd/MM/yyyy" showIcon="true"/></div>
       </div>
       <p:commandButton id="find" value="Find" action="#{jobsBean.find}" update="messages results"/>
       <h:panelGroup id="results" layout="block">

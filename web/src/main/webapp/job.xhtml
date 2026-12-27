@@ -37,11 +37,23 @@
       <p:column headerText="Description">#{r.description}</p:column>
     </p:dataTable>
     <h2>Documents</h2>
-    <p:dataTable id="documents" value="#{jobBean.job.sourceList}" var="r" emptyMessage="No documents." size="small">
-      <p:column headerText="Number">#{r.laNr}</p:column>
-      <p:column headerText="Reference">#{r.referenceNr}</p:column>
-      <p:column headerText="Description">#{r.description}</p:column>
-      <p:column headerText="Recorded"><h:outputText value="#{r.recordation}"><f:convertDateTime pattern="d MMM yyyy" timeZone="#{labels.timeZone}"/></h:outputText></p:column>
-    </p:dataTable>
+    <h:form id="docs">
+      <p:messages id="messages"/>
+      <p:dataTable id="documents" value="#{jobBean.job.sourceList}" var="r" emptyMessage="No documents." size="small">
+        <p:column headerText="Number">#{r.laNr}</p:column>
+        <p:column headerText="Type">#{labels.document(r.typeCode)}</p:column>
+        <p:column headerText="Date"><h:outputText value="#{r.recordation}"><f:convertDateTime pattern="d MMM yyyy" timeZone="#{labels.timeZone}"/></h:outputText></p:column>
+        <p:column headerText="Reference">#{r.referenceNr}</p:column>
+        <p:column headerText="Description">#{r.description}</p:column>
+        <p:column headerText="File">
+          <h:outputLink value="#{request.contextPath}/document" target="_blank" rendered="#{r.archiveDocumentId != null and !r.redacted}"><f:param name="job" value="#{jobBean.job.id}"/><f:param name="source" value="#{r.id}"/>Open</h:outputLink>
+          <h:outputText value="Restricted" rendered="#{r.redacted}"/>
+        </p:column>
+        <p:column headerText="" rendered="#{jobBean.editable}">
+          <p:commandButton value="Remove" rendered="#{!r.redacted}" action="#{jobBean.removeDocument(r.id)}" ajax="false" styleClass="ui-button-secondary" onclick="if (!confirm('Take this document off the job?')) return false;"/>
+        </p:column>
+      </p:dataTable>
+    </h:form>
+    <p><h:link id="addDocument" outcome="/document-add" value="Add a document" rendered="#{jobBean.documentsAddable}"><f:param name="id" value="#{jobBean.id}"/></h:link></p>
   </ui:define>
 </ui:composition>

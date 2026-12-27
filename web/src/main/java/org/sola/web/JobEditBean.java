@@ -10,9 +10,6 @@ import java.io.IOException;
 import java.io.Serializable;
 import java.util.List;
 import org.sola.common.RolesConstants;
-import org.sola.common.SOLAException;
-import org.sola.common.messaging.MessageUtility;
-import org.sola.services.common.faults.FaultUtility;
 import org.sola.services.ejb.application.businesslogic.ApplicationEJBLocal;
 import org.sola.services.ejb.application.repository.entities.Application;
 import org.sola.services.ejb.application.repository.entities.ApplicationStatusType;
@@ -26,8 +23,6 @@ import org.sola.services.ejb.system.businesslogic.SystemEJBLocal;
 @Named
 @ViewScoped
 public class JobEditBean implements Serializable {
-
-    private static final String CHANGED = "Someone else has changed this job since you opened it. Open it again to see their changes, then make yours.";
 
     @EJB
     private transient ApplicationEJBLocal applications;
@@ -117,29 +112,16 @@ public class JobEditBean implements Serializable {
         try {
             Application job = id == null ? new Application() : applications.getApplication(id);
             if (job == null || id != null && form.isOutOfDate(job)) {
-                problem(CHANGED);
+                problem(Problems.CHANGED);
                 return null;
             }
             form.copyTo(job);
             job = id == null ? applications.createApplication(job, Labels.LANGUAGE) : applications.saveApplication(job, Labels.LANGUAGE);
             return "/job.xhtml?faces-redirect=true&id=" + job.getId();
         } catch (RuntimeException ex) {
-            problem(explain(ex));
+            problem(Problems.explain(ex));
             return null;
         }
-    }
-
-    /** The message for a rule the job does not meet. Anything unexpected is passed on, to the "something went wrong" page and the log. */
-    private static String explain(RuntimeException ex) {
-        if (FaultUtility.isOptimisticLocking(ex, FaultUtility.getStackTraceAsString(ex))) {
-            return CHANGED;
-        }
-        for (Throwable cause = ex; cause != null; cause = cause.getCause()) {
-            if (cause instanceof SOLAException && cause.getMessage() != null && cause.getMessage().startsWith("clichck")) {
-                return MessageUtility.getLocalizedMessageText(cause.getMessage(), Labels.LANGUAGE);
-            }
-        }
-        throw ex;
     }
 
     private static void problem(String text) {

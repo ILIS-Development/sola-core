@@ -1,11 +1,11 @@
-"""Shared by the tests of a running trial: a small browser, SQL and throwaway users (names start with zt_, or zj_ for create_job.py so that both can run at once)."""
+"""Shared by the tests of a running trial: a small browser, SQL and throwaway users (names start with zt_, zj_ or zd_, so that the tests can run at once)."""
 import hashlib, http.cookiejar, re, html.parser, secrets, shlex, subprocess, sys, urllib.error, urllib.parse, urllib.request
 from html import unescape
 
 BASE, PSQL = sys.argv[1].rstrip('/'), shlex.split(sys.argv[2])
 PW = secrets.token_urlsafe(12)
 OLD = hashlib.sha256(PW.encode()).hexdigest()
-PREFIX = 'zj' if sys.argv[0].endswith('create_job.py') else 'zt'
+PREFIX = {'create_job.py': 'zj', 'documents.py': 'zd'}.get(sys.argv[0].split('/')[-1], 'zt')
 results = []
 
 
@@ -29,7 +29,7 @@ class Inputs(html.parser.HTMLParser):
 
     def handle_starttag(self, tag, attrs):
         a = dict(attrs)
-        if tag == 'input' and a.get('name') and a.get('type') not in ('submit', 'button', 'checkbox', 'radio'):
+        if tag == 'input' and a.get('name') and a.get('type') not in ('submit', 'button', 'checkbox', 'radio', 'file'):
             self.values[a['name']] = a.get('value') or ''
         elif tag in ('textarea', 'select'):
             self.open_name = a.get('name')
@@ -51,25 +51,36 @@ class Browser:
         self.jar = http.cookiejar.CookieJar()
         self.open_ = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(self.jar)).open
 
-    def get(self, path, data=None):
+    def get(self, path, data=None, files=None):
+        headers = {}
+        if files:
+            mark = secrets.token_hex(16)
+            headers['Content-Type'] = 'multipart/form-data; boundary=' + mark
+            body = b''.join(f'--{mark}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n'.encode() for k, v in data.items())
+            for field, (name, contents) in files.items():
+                body += f'--{mark}\r\nContent-Disposition: form-data; name="{field}"; filename="{name}"\r\nContent-Type: application/octet-stream\r\n\r\n'.encode() + contents + b'\r\n'
+            data = body + f'--{mark}--\r\n'.encode()
+        elif data:
+            data = urllib.parse.urlencode(data).encode()
         try:
-            r = self.open_(urllib.request.Request(BASE + path, data and urllib.parse.urlencode(data).encode()), timeout=30)
+            r = self.open_(urllib.request.Request(BASE + path, data, headers), timeout=30)
         except urllib.error.HTTPError as e:
             r = e
-        self.status, self.url, self.headers, self.raw = r.status, r.url, r.headers, r.read().decode()
+        self.status, self.url, self.headers, self.bytes = r.status, r.url, r.headers, r.read()
+        self.raw = self.bytes.decode(errors='replace')
         self.text = unescape(self.raw)
         return self
 
-    def post(self, path, form, **fields):
+    def post(self, path, form, files=None, **fields):
         state = re.search(r'name="jakarta.faces.ViewState"[^>]*value="([^"]*)"', self.text).group(1)
         nonce = re.search(r'nonce="([^"]+)"', self.text)  # PrimeFaces' script sends this back in a real browser
         data = {form: form, 'jakarta.faces.ViewState': state, 'primefaces.nonce': nonce.group(1) if nonce else ''} | {f'{form}:{k}': v for k, v in fields.items()}
-        return self.get(path, data)
+        return self.get(path, data, files and {f'{form}:{k}': v for k, v in files.items()})
 
-    def submit(self, path, form, button, **changes):
+    def submit(self, path, form, button, files=None, **changes):
         """Sends every field on the page, as a real browser does, with the given changes."""
         fields = {k.split(':', 1)[1]: v for k, v in Inputs(self.raw).values.items() if k.startswith(form + ':')}
-        return self.post(path, form, **(fields | changes | {button: ''}))
+        return self.post(path, form, files, **(fields | changes | {button: ''}))
 
     def session(self):
         return next((c.value for c in self.jar if c.name == 'JSESSIONID'), None)

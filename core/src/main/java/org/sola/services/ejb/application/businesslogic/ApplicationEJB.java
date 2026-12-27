@@ -27,6 +27,11 @@
  */
 package org.sola.services.ejb.application.businesslogic;
 
+import org.sola.common.ConfigConstants;
+import org.sola.services.common.EntityAction;
+import org.sola.services.digitalarchive.businesslogic.FileKind;
+import org.sola.services.digitalarchive.businesslogic.DigitalArchiveEJBLocal;
+import org.sola.services.digitalarchive.repository.entities.Document;
 import org.sola.services.ejb.party.repository.entities.Party;
 import java.util.logging.Level;
 import org.sola.services.common.logging.LogUtility;
@@ -79,6 +84,8 @@ public class ApplicationEJB extends AbstractEJB implements ApplicationEJBLocal {
     private AdministrativeEJBLocal administrativeEJB;
     @EJB
     private AdminEJBLocal adminEJB;
+    @EJB
+    private DigitalArchiveEJBLocal digitalArchiveEJB;
     @EJB
     private SearchEJBLocal searchEJB;
 
@@ -1822,4 +1829,68 @@ public class ApplicationEJB extends AbstractEJB implements ApplicationEJBLocal {
         return negotiations;
     }
 
+
+    @Override
+    @RolesAllowed(RolesConstants.APPLICATION_EDIT_APPS)
+    public void addDocument(String applicationId, Source source, String fileName, byte[] contents) {
+        Application application = loadForDocuments(applicationId);
+        require(source.getTypeCode() != null, ClientMessage.CHECK_NOTNULL_SOURCETYPE);
+        require(source.getRecordation() != null, ClientMessage.CHECK_NOTNULL_RECORDATION);
+        if (contents != null) {
+            FileKind kind = FileKind.of(contents);
+            require(kind != null, ClientMessage.CHECK_FILE_KIND);
+            require(contents.length <= getMaxFileBytes(), ClientMessage.CHECK_FILE_SIZE);
+            Document document = new Document();
+            document.setExtension(kind.getExtension());
+            document.setMimeType(kind.getMimeType());
+            document.setDescription(fileName == null || fileName.length() <= 100 ? fileName : fileName.substring(fileName.length() - 100));
+            document.setBody(contents);
+            source.setArchiveDocumentId(digitalArchiveEJB.createDocument(document).getId());
+        }
+        source.setLaNr(null); // the system gives the number
+        if (application.getSourceList() == null) {
+            application.setSourceList(new ArrayList<Source>());
+        }
+        application.getSourceList().add(source);
+        getRepository().saveEntity(application);
+    }
+
+    @Override
+    @RolesAllowed(RolesConstants.APPLICATION_EDIT_APPS)
+    public void removeDocument(String applicationId, String sourceId) {
+        Application application = loadForDocuments(applicationId);
+        Source source = findSource(application, sourceId);
+        if (source != null && !source.isRedacted()) { // not one the user may not read
+            source.setEntityAction(EntityAction.DISASSOCIATE);
+            getRepository().saveEntity(application);
+        }
+    }
+
+    @Override
+    @RolesAllowed(RolesConstants.APPLICATION_VIEW_APPS)
+    public Document getDocumentFile(String applicationId, String sourceId) {
+        Source source = findSource(getApplication(applicationId), sourceId);
+        return source == null || source.isRedacted() ? null : digitalArchiveEJB.getDocument(source.getArchiveDocumentId());
+    }
+
+    /** The setting is in KB, and 10,000 if missing. */
+    private long getMaxFileBytes() {
+        return Long.parseLong(systemEJB.getSetting(ConfigConstants.MAX_FILE_SIZE, "10000")) * 1024;
+    }
+
+    private Application loadForDocuments(String applicationId) {
+        Application application = getApplication(applicationId);
+        if (application == null) {
+            throw new SOLAAccessException();
+        }
+        checkIsLodged(applicationId);
+        return application;
+    }
+
+    private static Source findSource(Application application, String sourceId) {
+        if (application == null || application.getSourceList() == null || sourceId == null) {
+            return null;
+        }
+        return application.getSourceList().stream().filter(source -> sourceId.equals(source.getId())).findFirst().orElse(null);
+    }
 }
