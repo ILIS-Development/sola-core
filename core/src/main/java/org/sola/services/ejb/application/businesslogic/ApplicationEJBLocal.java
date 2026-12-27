@@ -31,6 +31,8 @@
  */
 package org.sola.services.ejb.application.businesslogic;
 
+import org.sola.services.ejb.source.repository.entities.Source;
+import org.sola.services.digitalarchive.repository.entities.Document;
 import java.util.Date;
 import java.util.List;
 import jakarta.ejb.Local;
@@ -354,4 +356,13 @@ public interface ApplicationEJBLocal extends AbstractEJBLocal {
      * ApplicationEJB.saveNegotiations}.
      */
     List<Negotiate> saveNegotiations(List<Negotiate> negotiations);
+
+    /** Adds a document to a job, with a file or without (null). */
+    void addDocument(String applicationId, Source source, String fileName, byte[] contents);
+
+    /** Takes a document off a job. The document itself is kept, as in the desktop applications. */
+    void removeDocument(String applicationId, String sourceId);
+
+    /** The file of a document on a job. Null if there is none, or the user is not cleared to see the job, the document or the file. */
+    Document getDocumentFile(String applicationId, String sourceId);
 }

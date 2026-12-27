@@ -27,70 +27,18 @@
  */
 package org.sola.services.digitalarchive.businesslogic;
 
-import java.util.List;
-import javax.ejb.Local;
+import jakarta.ejb.Local;
 import org.sola.services.common.ejbs.AbstractEJBLocal;
 import org.sola.services.digitalarchive.repository.entities.Document;
-import org.sola.services.digitalarchive.repository.entities.FileBinary;
-import org.sola.services.digitalarchive.repository.entities.FileInfo;
 
-/**
- * Local interface for the {@linkplain DigitalArchiveEJB}
- */
 @Local
 public interface DigitalArchiveEJBLocal extends AbstractEJBLocal {
 
-    /**
-     * See {@linkplain DigitalArchiveEJB#getDocument(java.lang.String)
-     * AddressEJB.getDocument}.
-     */
-    public Document getDocument(String documentId);
+    /** The file with its contents, or null if there is none or the user is not cleared to see it. */
+    Document getDocument(String documentId);
 
-    /**
-     * See {@linkplain DigitalArchiveEJB#getDocumentInfo(java.lang.String)
-     * AddressEJB.getDocumentInfo}.
-     */
-    public Document getDocumentInfo(String documentId);
+    /** As getDocument, without the contents. */
+    Document getDocumentInfo(String documentId);
 
-    /**
-     * See {@linkplain DigitalArchiveEJB#createDocument(org.sola.services.digitalarchive.repository.entities.Document)
-     * AddressEJB.createDocument}.
-     */
-    public Document createDocument(Document document);
-
-    /**
-     * See {@linkplain DigitalArchiveEJB#createDocument(org.sola.services.digitalarchive.repository.entities.Document, java.lang.String)
-     * AddressEJB.createDocument}.
-     */
-    public Document createDocument(Document document, String fileName);
-
-    /**
-     * See {@linkplain DigitalArchiveEJB#saveDocument(org.sola.services.digitalarchive.repository.entities.Document)
-     * AddressEJB.saveDocument}.
-     */
-    public Document saveDocument(Document document);
-
-    /**
-     * See {@linkplain DigitalArchiveEJB#getFileBinary(java.lang.String)
-     * AddressEJB.getFileBinary}.
-     */
-    public FileInfo getFileBinary(String fileName);
-
-    /**
-     * See {@linkplain DigitalArchiveEJB#getFileThumbnail(java.lang.String)
-     * AddressEJB.getFileThumbnail}.
-     */
-    public FileInfo getFileThumbnail(String fileName);
-
-    /**
-     * See {@linkplain DigitalArchiveEJB#getAllFiles()
-     * AddressEJB.getAllFiles}.
-     */
-    public List<FileInfo> getAllFiles();
-
-    /**
-     * See {@linkplain DigitalArchiveEJB#deleteFile(java.lang.String)
-     * AddressEJB.deleteFile}.
-     */
-    public boolean deleteFile(String fileName);
+    Document createDocument(Document document);
 }

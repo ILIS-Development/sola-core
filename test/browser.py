@@ -67,6 +67,22 @@ try:
     x,y=c.js(f"(()=>{{const r={item}.getBoundingClientRect();return [r.left+20,r.top+r.height/2]}})()"); c.click(x,y); click('job:addTask')
     t('a chosen task is added to the list',wait(f"document.querySelectorAll('[id=\"job:tasks\"] tbody tr').length=={before}+1")); type_('job:email','not an address'); click('job:save')
     t('a mistake is explained on the page',wait("document.body.innerText.includes('Invalid email format')"),c.js('document.body.innerText')[:300]); time.sleep(.5); t('and is in view beside the Save button',c.js("(()=>{const r=document.querySelector('[id=\"job:messages\"] li').getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight})()")); shot('6-edit'); bad+=c.js('blocked')
+    # Attach a small PDF, open it, and take it off again
+    back=c.js("location.search"); c.cmd('Page.navigate',url=base+'/document-add.xhtml'+back); t('the add document page opens',wait(el('document:file')+'!=null'))
+    t('every box is directly under its label',c.js("[...document.querySelectorAll('.fields label')].filter(l=>l.offsetParent).every(l=>{const f=l.nextElementSibling;if(!f)return false;const a=l.getBoundingClientRect(),b=f.getBoundingClientRect();return Math.abs(a.left-b.left)<3&&b.top>=a.bottom-3&&b.width>0})"))
+    pdf=b"%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 200 200]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n"
+    path=os.path.join(tempfile.mkdtemp(),'browser-test.pdf'); open(path,'wb').write(pdf); ref='browser test '+str(int(time.time()))
+    click('document:type'); time.sleep(.6); item="[...document.querySelectorAll('[id=\"document:type_panel\"] li')].filter(e=>e.offsetParent)[1]"; wait(item+'!=null')
+    x,y=c.js(f"(()=>{{const r={item}.getBoundingClientRect();return [r.left+20,r.top+r.height/2]}})()"); c.click(x,y)
+    type_('document:reference',ref); type_('document:date_input','24/12/2026'); c.cmd('Input.dispatchKeyEvent',type='keyDown',key='Tab',code='Tab',windowsVirtualKeyCode=9); time.sleep(.4)
+    t('the calendar does not cover the form after a date is typed',c.js("[...document.querySelectorAll('.p-datepicker-panel')].every(e=>!e.offsetParent)"))
+    root=c.cmd('DOM.getDocument')['root']['nodeId']; node=c.cmd('DOM.querySelector',nodeId=root,selector='[id="document:file"]')['nodeId']; c.cmd('DOM.setFileInputFiles',files=[path],nodeId=node); shot('7-add-document')
+    bad+=c.js('blocked'); click('document:save'); rowjs=f"[...document.querySelectorAll('[id=\"docs:documents\"] tbody tr')].find(r=>r.textContent.includes({json.dumps(ref)}))"
+    t('a chosen file is saved and listed',wait("location.pathname.endsWith('/job.xhtml')&&"+rowjs+'!=null'),c.js('document.body.innerText')[:300]); c.js(rowjs+".scrollIntoView({block:'center'})"); shot('8-documents')
+    t('the link gives back the same file',c.js(f"fetch({rowjs}.querySelector('a').href).then(r=>r.text())")==pdf.decode())
+    c.js("window.asked=0;window.confirm=()=>{asked++;return false}"); c.js(rowjs+".querySelector('button').click()"); time.sleep(1.2)
+    t('Remove asks first, and "Cancel" keeps the document',c.js('window.asked')==1 and c.js(rowjs+'!=null')); c.js("window.confirm=()=>true"); c.js(rowjs+".querySelector('button').click()"); time.sleep(.5)
+    t('"OK" takes it off the job',wait("document.querySelector('[id=\"docs:documents\"]')!=null&&window.asked===undefined&&"+rowjs+'==null')); bad+=c.js('blocked')
     click('session:logout'); t('logging out returns to the login page',wait(el('login:go')+'!=null'))
     t('nothing blocked by the script protection',not bad,bad[:3]); t('no page errors',not c.errs,c.errs[:2])
 finally: ch.terminate(); ch.wait(10)

@@ -8,6 +8,8 @@
     <servlet-name>faces</servlet-name>
     <servlet-class>jakarta.faces.webapp.FacesServlet</servlet-class>
     <load-on-startup>1</load-on-startup>
+    <!-- An outer limit on uploads, 50 MB. The setting max-file-size gives the limit users meet, with a message -->
+    <multipart-config><max-file-size>52428800</max-file-size><max-request-size>53477376</max-request-size></multipart-config>
   </servlet>
   <servlet-mapping><servlet-name>faces</servlet-name><url-pattern>*.xhtml</url-pattern></servlet-mapping>
   <session-config>
