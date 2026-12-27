@@ -83,6 +83,7 @@ sql("""ALTER TABLE system.appuser DISABLE TRIGGER USER; UPDATE system.appuser SE
 expiry_was = sql("SELECT active FROM system.setting WHERE name = 'pword-expiry-days'")
 job, nr, contact = sql("""SELECT a.id, a.nr, a.contact_person_id FROM application.application a JOIN party.party p ON p.id = a.contact_person_id
     WHERE p.name IS NOT NULL AND EXISTS (SELECT 1 FROM application.service s WHERE s.application_id = a.id) ORDER BY a.nr LIMIT 1""").split('|')
+assignee = sql(f"SELECT 'assignee_id = ' || quote_nullable(assignee_id) || ', assigned_datetime = ' || quote_nullable(assigned_datetime) FROM application.application WHERE id = '{job}'")
 person = sql(f"SELECT name FROM party.party WHERE id = '{contact}'")
 
 try:
@@ -155,8 +156,18 @@ try:
     check('a protected contact name is hidden on the job page', view.status == 200 and person not in view.text)
     check('a cleared user sees the name', person in b.get(f'/job.xhtml?id={job}').text)
     view.find(nr=nr)
-    print('KNOWN GAP in SOLA, not counted: the job list ' + ('still shows' if person in view.text else 'now hides') + ' a protected contact name')
-    check('the job list still works with a protected contact', f'id={job}' in view.text)
+    listed = view.text
+    check('and in the job list', f'id={job}' in listed and person not in listed and 'Restricted' in listed)
+    view.find(contact=person)
+    check('searching for the protected name does not reveal the job', view.status == 200 and f'id={job}' not in view.text)
+    b.find(nr=nr)
+    check('a cleared user sees the name in the job list', person in b.text)
+    b.find(contact=person)
+    check('and can search for it', f'id={job}' in b.text)
+    sql(f"UPDATE application.application SET assignee_id = 'zt_view', assigned_datetime = now() WHERE id = '{job}'")
+    view.get('/jobs.xhtml')
+    check('the assigned list hides the name too', f'id={job}' in view.text and person not in view.text)
+    sql(f"UPDATE application.application SET {assignee} WHERE id = '{job}'")
     sql(f"UPDATE party.party SET redact_code = NULL WHERE id = '{contact}'")
 
     b.get('/jobs.xhtml')
@@ -167,6 +178,7 @@ try:
 finally:
     sql(f"""UPDATE system.setting SET active = '{expiry_was}' WHERE name = 'pword-expiry-days';
         UPDATE application.application SET classification_code = NULL WHERE id = '{job}' AND classification_code IS NOT NULL;
+        UPDATE application.application SET {assignee} WHERE id = '{job}' AND assignee_id = 'zt_view';
         UPDATE party.party SET redact_code = NULL WHERE id = '{contact}' AND redact_code IS NOT NULL""")
     clean()
 print(f'{sum(results)} of {len(results)} passed')

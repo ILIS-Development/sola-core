@@ -256,6 +256,7 @@ public class SearchEJB extends AbstractEJB implements SearchEJBLocal {
         params.put(CommonSqlProvider.PARAM_QUERY,
                 SearchSqlProvider.buildSearchJobsSql(searchParams));
 
+        params.put(ApplicationSearchResult.QUERY_PARAM_USER_NAME, getUserName());
         params.put(CommonSqlProvider.PARAM_LANGUAGE_CODE, searchParams.getLocale());
         params.put(ApplicationSearchResult.QUERY_PARAM_APP_NR, searchParams.getNr());
         params.put(ApplicationSearchResult.QUERY_PARAM_AGENT_NAME, searchParams.getAgent());

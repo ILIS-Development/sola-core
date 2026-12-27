@@ -26,6 +26,4 @@ Not compared yet: search, admin and system components, and business rules with t
 | Stored passwords | Unsalted SHA-256 | Salted PBKDF2, replaced at each user's next login; old hashes are wiped, also from the history. The age of the password is kept, so expiry works as before. `system.setPassword` is replaced by `system.store_password` |
 | Permission check when nobody is logged in | Allowed inside the code (`LocalInfo.isInRole`) | Refused |
 | Database user of the application | Database owner | Limited user: can change records, not the structure |
-
-## Known gap, same as SOLA State Land
-A contact or agent marked as protected (`redact_code`) is hidden on the job itself, but the job lists still show the name. The list query reads names directly.
+| Protected contact or agent (`redact_code`) in job lists | Name hidden on the job, but shown in the lists | Shown as "Restricted" in the lists too, and cannot be found by searching for the name |

@@ -680,6 +680,16 @@ public class SearchSqlProvider {
     }
 
     /**
+     * SQL condition: the current user may see the name of this person or organisation. The same rule as when the job itself is opened.
+     * Needs the QUERY_PARAM_USER_NAME parameter.
+     */
+    private static String clearedForParty(String alias) {
+        String user = "#{" + ApplicationSearchResult.QUERY_PARAM_USER_NAME + "}";
+        return "system.has_security_clearance(" + user + ", " + alias + ".redact_code)"
+                + " AND system.has_security_clearance(" + user + ", " + alias + ".classification_code)";
+    }
+
+    /**
      * Initializes the select query used to retrieve job summary details. This
      * query omits the assignee_name field so this can be included in the main
      * build SQL method.
@@ -705,10 +715,10 @@ public class SearchSqlProvider {
                 + "FROM application.service aps INNER JOIN application.request_type rt ON aps.request_type_code = rt.code  "
                 + "WHERE aps.application_id = app.id  AND aps.status_code != 'cancelled' "
                 + "ORDER BY aps.service_order) tmp) AS service_list");
-        SELECT("(SELECT (COALESCE(pa.name, '') || ' ' || COALESCE(pa.last_name, ''))"
+        SELECT("(SELECT CASE WHEN " + clearedForParty("pa") + " THEN COALESCE(pa.name, '') || ' ' || COALESCE(pa.last_name, '') ELSE 'Restricted' END"
                 + " FROM party.party pa"
                 + " WHERE pa.id = app.agent_id ) AS agent");
-        SELECT("(SELECT (COALESCE(pc.name, '') || ' ' || COALESCE(pc.last_name, ''))"
+        SELECT("(SELECT CASE WHEN " + clearedForParty("pc") + " THEN COALESCE(pc.name, '') || ' ' || COALESCE(pc.last_name, '') ELSE 'Restricted' END"
                 + " FROM party.party pc"
                 + " WHERE pc.id = app.contact_person_id ) AS contact_person");
         SELECT("app.classification_code");
@@ -744,6 +754,7 @@ public class SearchSqlProvider {
             criteriaProvided = true;
             FROM("party.party pag");
             WHERE("pag.id = app.agent_id");
+            WHERE(clearedForParty("pag")); // otherwise a search would reveal a protected name
             WHERE("compare_strings(#{" + ApplicationSearchResult.QUERY_PARAM_AGENT_NAME + "}, "
                     + "COALESCE(pag.name, '') || ' ' || COALESCE(pag.last_name, '') || ' ' || COALESCE(pag.alias, ''))");
         }
@@ -752,6 +763,7 @@ public class SearchSqlProvider {
             criteriaProvided = true;
             FROM("party.party pcp");
             WHERE("pcp.id = app.contact_person_id");
+            WHERE(clearedForParty("pcp")); // otherwise a search would reveal a protected name
             WHERE("compare_strings(#{" + ApplicationSearchResult.QUERY_PARAM_CONTACT_NAME + "}, "
                     + "COALESCE(pcp.name, '') || ' ' || COALESCE(pcp.last_name, '') || ' ' || COALESCE(pcp.alias, ''))");
         }
