@@ -66,8 +66,14 @@ public class CharTypeHandler implements TypeHandler {
             return null;
         } else {
             Character c = s.charAt(0);
-            return new Character(c);
+            return c;
         }
+    }
+
+    @Override
+    public Object getResult(ResultSet rs, int columnIndex) throws SQLException {
+        String s = rs.getString(columnIndex);
+        return rs.wasNull() ? null : (Object) s.charAt(0);
     }
 
     @Override
@@ -77,7 +83,7 @@ public class CharTypeHandler implements TypeHandler {
             return null;
         } else {
             Character c = s.charAt(0);
-            return new Character(c);
+            return c;
         }
     }
 

@@ -105,11 +105,11 @@ public class CommonSqlProvider {
     /**
      * Creates the UPDATE command based on the column information of the entity.
      * Fields that are marked with {@code updatable = false} in the
-     * {@linkplain javax.persistence.Column} annotation are excluded from the
+     * {@linkplain jakarta.persistence.Column} annotation are excluded from the
      * UPDATE statement.
      * <p>
      * The where clause in the UPDATE statement in constrained using all id
-     * columns (i.e. columns marked with the {@linkplain javax.persistence.Id}
+     * columns (i.e. columns marked with the {@linkplain jakarta.persistence.Id}
      * annotation).
      *
      * @param <T> The generic type for the entity. Must extend
@@ -140,7 +140,7 @@ public class CommonSqlProvider {
     /**
      * Creates the INSERT command based on the column information of the entity.
      * Fields with null values and fields marked with {@code insertable = false}
-     * in the {@linkplain javax.persistence.Column} annotation are excluded from
+     * in the {@linkplain jakarta.persistence.Column} annotation are excluded from
      * the INSERT statement.
      * <p>
      * Excluding fields with null values ensures any default values set by the
@@ -179,7 +179,7 @@ public class CommonSqlProvider {
     /**
      * Uses the column information of the entity to create a DELETE command. The
      * DELETE statement is constrained by all id columns (i.e. those columns
-     * marked with the {@linkplain javax.persistence.Id} annotation.)
+     * marked with the {@linkplain jakarta.persistence.Id} annotation.)
      *
      * @param <T> The generic type for the entity. Must extend
      * {@linkplain AbstractEntity}

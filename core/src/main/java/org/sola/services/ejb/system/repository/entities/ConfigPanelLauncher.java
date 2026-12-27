@@ -27,9 +27,9 @@
  */
 package org.sola.services.ejb.system.repository.entities;
 
-import javax.persistence.Cacheable;
-import javax.persistence.Column;
-import javax.persistence.Table;
+import jakarta.persistence.Cacheable;
+import jakarta.persistence.Column;
+import jakarta.persistence.Table;
 import org.sola.services.common.repository.DefaultSorter;
 import org.sola.services.common.repository.entities.AbstractCodeEntity;
 

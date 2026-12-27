@@ -27,13 +27,11 @@
  */
 package org.sola.services.common;
 
-import javax.xml.bind.annotation.XmlType;
 
 /**
  * Enumeration identifying the database schema and table name for key entities
  * in the SOLA schema soladev
  */
-@XmlType(namespace = ServiceConstants.BASE_TO_NAMESPACE)
 public enum EntityTable {
 
     BAUNIT("administrative.ba_unit"),

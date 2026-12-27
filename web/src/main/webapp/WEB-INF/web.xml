@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<web-app xmlns="https://jakarta.ee/xml/ns/jakartaee" version="6.1">
+  <display-name>SOLA</display-name>
+  <context-param><param-name>jakarta.faces.PROJECT_STAGE</param-name><param-value>Production</param-value></context-param>
+  <context-param><param-name>jakarta.faces.INTERPRET_EMPTY_STRING_SUBMITTED_VALUES_AS_NULL</param-name><param-value>true</param-value></context-param>
+  <context-param><param-name>primefaces.CSP</param-name><param-value>true</param-value></context-param>
+  <servlet>
+    <servlet-name>faces</servlet-name>
+    <servlet-class>jakarta.faces.webapp.FacesServlet</servlet-class>
+    <load-on-startup>1</load-on-startup>
+  </servlet>
+  <servlet-mapping><servlet-name>faces</servlet-name><url-pattern>*.xhtml</url-pattern></servlet-mapping>
+  <session-config>
+    <session-timeout>30</session-timeout>
+    <cookie-config>
+      <http-only>true</http-only>
+      <attribute><attribute-name>SameSite</attribute-name><attribute-value>Lax</attribute-value></attribute>
+    </cookie-config>
+    <tracking-mode>COOKIE</tracking-mode>
+  </session-config>
+  <welcome-file-list><welcome-file>jobs.xhtml</welcome-file></welcome-file-list>
+  <error-page><error-code>403</error-code><location>/WEB-INF/errors/refused.html</location></error-page>
+  <error-page><error-code>404</error-code><location>/WEB-INF/errors/not-found.html</location></error-page>
+  <error-page><exception-type>jakarta.faces.application.ViewExpiredException</exception-type><location>/WEB-INF/errors/expired.html</location></error-page>
+  <error-page><exception-type>jakarta.ejb.EJBAccessException</exception-type><location>/WEB-INF/errors/refused.html</location></error-page>
+  <error-page><error-code>500</error-code><location>/WEB-INF/errors/failed.html</location></error-page>
+  <!-- Everything needs a login, except the login page and the style sheets, scripts and icons -->
+  <security-constraint>
+    <web-resource-collection><web-resource-name>everything</web-resource-name><url-pattern>/*</url-pattern></web-resource-collection>
+    <auth-constraint><role-name>**</role-name></auth-constraint>
+  </security-constraint>
+  <security-constraint>
+    <web-resource-collection>
+      <web-resource-name>open</web-resource-name>
+      <url-pattern>/login.xhtml</url-pattern>
+      <url-pattern>/jakarta.faces.resource/*</url-pattern>
+    </web-resource-collection>
+  </security-constraint>
+  <deny-uncovered-http-methods/>
+</web-app>

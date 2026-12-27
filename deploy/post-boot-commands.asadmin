@@ -1,0 +1,2 @@
+create-jdbc-connection-pool --datasourceclassname org.postgresql.ds.PGConnectionPoolDataSource --restype javax.sql.ConnectionPoolDataSource --isconnectvalidatereq=true --validationmethod=auto-commit --property ServerName=db:PortNumber=5432:DatabaseName=sola:User=sola_app:Password=${ENV=SOLA_DB_PASSWORD} sola
+create-jdbc-resource --connectionpoolid sola jdbc/sola

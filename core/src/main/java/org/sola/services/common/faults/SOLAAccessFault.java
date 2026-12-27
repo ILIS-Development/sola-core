@@ -27,12 +27,10 @@
  */
 package org.sola.services.common.faults;
 
-import javax.xml.ws.WebFault;
 
 /**
  * Used to throw access violation exception.
  */
-@WebFault(name = "SOLAAccessFault")
 public class SOLAAccessFault extends AbstractFault {
 
     public SOLAAccessFault(String message, FaultInfoBean faultInfo) {

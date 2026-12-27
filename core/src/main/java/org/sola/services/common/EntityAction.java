@@ -27,7 +27,6 @@
  */
 package org.sola.services.common;
 
-import javax.xml.bind.annotation.XmlType;
 
 /**
  * Enumeration used to identify the action (i.e. Insert, update, delete, disassociate) applicable
@@ -35,7 +34,6 @@ import javax.xml.bind.annotation.XmlType;
  * Namespace. 
  * @author soladev
  */
-@XmlType(namespace=ServiceConstants.BASE_TO_NAMESPACE)
 public enum EntityAction { DELETE, DISASSOCIATE, INSERT, UPDATE}
     
 

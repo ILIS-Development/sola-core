@@ -32,14 +32,12 @@
 
 package org.sola.services.common.faults;
 
-import javax.xml.ws.WebFault;
 
 /**
  * Not in use.
  * @author Elton Manoku
  */
 
-@WebFault(name = "ConstraintViolationFault")
 public class ConstraintViolationFault extends AbstractFault {
 
     public ConstraintViolationFault(String message, FaultInfoBean faultInfo) {

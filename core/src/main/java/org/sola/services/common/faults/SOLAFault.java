@@ -27,7 +27,6 @@
  */
 package org.sola.services.common.faults;
 
-import javax.xml.ws.WebFault;
 
 /**
  * SOLAFault is used to pass SOLA specific exception information back to client
@@ -40,7 +39,6 @@ import javax.xml.ws.WebFault;
  *
  * @author soladev
  */
-@WebFault(name = "SOLAFault")
 public class SOLAFault extends AbstractFault {
 
     public SOLAFault(String message, FaultInfoBean faultInfo) {

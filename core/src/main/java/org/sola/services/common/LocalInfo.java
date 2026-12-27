@@ -29,12 +29,12 @@ package org.sola.services.common;
 
 import java.util.HashMap;
 import java.util.logging.Level;
-import javax.ejb.SessionContext;
+import jakarta.ejb.SessionContext;
 import javax.naming.Context;
 import javax.naming.InitialContext;
 import javax.naming.NamingException;
-import javax.transaction.Status;
-import javax.transaction.TransactionSynchronizationRegistry;
+import jakarta.transaction.Status;
+import jakarta.transaction.TransactionSynchronizationRegistry;
 import org.sola.common.logging.LogUtility;
 
 /**
@@ -177,8 +177,8 @@ public final class LocalInfo {
                 }
             }
         } else {
-            // The session context does not exist so allow access. 
-            result = true;
+            // Nobody is known to be logged in, so refuse. SOLA allowed access here; see docs/behaviour-differences.md.
+            result = false;
         }
         return result;
     }

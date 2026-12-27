@@ -29,14 +29,14 @@ package org.sola.services.common.ejbs;
 
 import java.net.URL;
 import java.util.List;
-import javax.annotation.PostConstruct;
-import javax.annotation.PreDestroy;
-import javax.annotation.Resource;
-import javax.annotation.security.DeclareRoles;
-import javax.annotation.security.RolesAllowed;
-import javax.ejb.SessionContext;
-import javax.interceptor.AroundInvoke;
-import javax.interceptor.InvocationContext;
+import jakarta.annotation.PostConstruct;
+import jakarta.annotation.PreDestroy;
+import jakarta.annotation.Resource;
+import jakarta.annotation.security.DeclareRoles;
+import jakarta.annotation.security.RolesAllowed;
+import jakarta.ejb.SessionContext;
+import jakarta.interceptor.AroundInvoke;
+import jakarta.interceptor.InvocationContext;
 import org.sola.common.RolesConstants;
 import org.sola.common.SOLAException;
 import org.sola.common.messaging.ServiceMessage;
@@ -181,7 +181,7 @@ public abstract class AbstractEJB implements AbstractEJBLocal {
      */
     @PostConstruct
     private void onPostConstruct() {
-        URL connectConfigFileUrl = this.getClass().getResource(CommonRepository.CONNECT_CONFIG_FILE_NAME);
+        URL connectConfigFileUrl = AbstractEJB.class.getResource("/" + CommonRepository.CONNECT_CONFIG_FILE_NAME);
         repository = new CommonRepositoryImpl(connectConfigFileUrl);
         postConstruct();
     }

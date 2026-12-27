@@ -32,9 +32,9 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import javax.annotation.security.RolesAllowed;
-import javax.ejb.EJB;
-import javax.ejb.Stateless;
+import jakarta.annotation.security.RolesAllowed;
+import jakarta.ejb.EJB;
+import jakarta.ejb.Stateless;
 import org.sola.common.RolesConstants;
 import org.sola.common.SOLAException;
 import org.sola.common.messaging.ServiceMessage;
@@ -42,7 +42,6 @@ import org.sola.services.common.br.ValidationResult;
 import org.sola.services.common.ejbs.AbstractEJB;
 import org.sola.services.common.faults.SOLAValidationException;
 import org.sola.services.common.repository.CommonSqlProvider;
-import org.sola.services.digitalarchive.businesslogic.DigitalArchiveEJBLocal;
 import org.sola.services.ejb.source.repository.entities.*;
 import org.sola.services.ejb.system.businesslogic.SystemEJBLocal;
 import org.sola.services.ejb.system.repository.entities.BrValidation;
@@ -59,8 +58,6 @@ import org.sola.services.ejb.transaction.repository.entities.TransactionType;
 @EJB(name = "java:app/SourceEJBLocal", beanInterface = SourceEJBLocal.class)
 public class SourceEJB extends AbstractEJB implements SourceEJBLocal {
 
-    @EJB
-    DigitalArchiveEJBLocal digitalArchiveEJB;
     @EJB
     TransactionEJBLocal transactionEJB;
     @EJB

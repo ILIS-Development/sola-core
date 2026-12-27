@@ -32,17 +32,15 @@
 package org.sola.services.ejb.source.repository.entities;
 
 import java.util.Date;
-import javax.persistence.Column;
-import javax.persistence.Id;
-import javax.persistence.Table;
+import jakarta.persistence.Column;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
 import org.sola.services.common.repository.ChildEntity;
 import org.sola.services.common.repository.ExternalEJB;
 import org.sola.services.common.repository.Redact;
 import org.sola.services.common.repository.RepositoryUtility;
 import org.sola.services.common.repository.entities.AbstractReadOnlyEntity;
 import org.sola.services.common.repository.entities.AbstractVersionedEntity;
-import org.sola.services.digitalarchive.businesslogic.DigitalArchiveEJBLocal;
-import org.sola.services.digitalarchive.repository.entities.Document;
 import org.sola.services.ejb.system.br.Result;
 import org.sola.services.ejb.system.businesslogic.SystemEJBLocal;
 import org.sola.services.ejb.transaction.businesslogic.TransactionEJBLocal;
@@ -98,10 +96,6 @@ public class Source extends AbstractVersionedEntity {
     private String classificationCode;
     @Column(name = AbstractReadOnlyEntity.REDACT_CODE_COLUMN_NAME)
     private String redactCode;
-    @ExternalEJB(ejbLocalClass = DigitalArchiveEJBLocal.class,
-            loadMethod = "getDocumentInfo")
-    @ChildEntity(childIdField = "archiveDocumentId")
-    private Document archiveDocument;
     @Column(name = "owner_name")
     private String ownerName;
     @Column
@@ -271,16 +265,7 @@ public class Source extends AbstractVersionedEntity {
         this.typeCode = typeCode;
     }
 
-    public Document getArchiveDocument() {
-        return archiveDocument;
-    }
 
-    public void setArchiveDocument(Document archiveDocument) {
-        this.archiveDocument = archiveDocument;
-        if (archiveDocument != null) {
-            this.setArchiveDocumentId(archiveDocument.getId());
-        }
-    }
 
     public String getDescription() {
         return description;

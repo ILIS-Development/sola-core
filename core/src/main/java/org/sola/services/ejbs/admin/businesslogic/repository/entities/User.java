@@ -28,9 +28,9 @@
 package org.sola.services.ejbs.admin.businesslogic.repository.entities;
 
 import java.util.List;
-import javax.persistence.Column;
-import javax.persistence.Id;
-import javax.persistence.Table;
+import jakarta.persistence.Column;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
 import org.sola.services.common.repository.AccessFunctions;
 import org.sola.services.common.repository.ChildEntityList;
 import org.sola.services.common.repository.DefaultSorter;
@@ -47,9 +47,8 @@ public class User extends AbstractVersionedEntity {
     public static final String QUERY_WHERE_USERNAME = "username = #{" + PARAM_USERNAME + "}";
     public static final String QUERY_WHERE_EMAIL = "email = #{" + PARAM_EMAIL + "}";
     public static final String QUERY_WHERE_EMAIL_EXCLUDE_USERNAME = "email = #{" + PARAM_EMAIL + "} AND username <> #{" + PARAM_USERNAME + "}";
-    public static final String QUERY_WHERE_USERNAME_AND_PASSWORD = "username = #{" + PARAM_USERNAME + "} AND passwd = #{" + PARAM_PASSWORD + "}";
-    public static final String QUERY_SET_PASSWORD = "select system.setPassword(#{"
-            + PARAM_USERNAME + "}, #{" + PARAM_PASSWORD + "}, #{" + PARAM_CHANGE_USER + "})";
+    public static final String QUERY_SET_PASSWORD = "select system.store_password(#{"
+            + PARAM_USERNAME + "}, #{" + PARAM_PASSWORD + "}, #{" + PARAM_CHANGE_USER + "}) as vl";
     @Id
     @Column(name = "id")
     private String id;

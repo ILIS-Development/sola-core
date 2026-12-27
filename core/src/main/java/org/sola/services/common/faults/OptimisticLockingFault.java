@@ -32,7 +32,6 @@
 
 package org.sola.services.common.faults;
 
-import javax.xml.ws.WebFault;
 
 /**
  * OptimisticLockingFault is raised by the the SOLA web services if an
@@ -47,7 +46,6 @@ import javax.xml.ws.WebFault;
  * @author soladev
  */
 
-@WebFault(name = "OptimisticLockingFault")
 public class OptimisticLockingFault extends AbstractFault {
 
     public OptimisticLockingFault(String message, FaultInfoBean faultInfo) {

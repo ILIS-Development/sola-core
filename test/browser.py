@@ -1,0 +1,66 @@
+"""Real-browser check (Chrome) of login, job search, opening a job and logging out.
+Usage: SOLA_TEST_PASSWORD=... browser.py <base url> <user> <job number> <folder for screenshots>"""
+import base64,json,os,socket,struct,subprocess,sys,tempfile,time,urllib.request
+class CDP:
+    def __init__(s,url):
+        h,p=url[5:].split('/',1); ho,po=h.split(':'); s.k=socket.create_connection((ho,int(po)),10); s.k.settimeout(20)
+        s.k.sendall(f'GET /{p} HTTP/1.1\r\nHost: {h}\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: {base64.b64encode(os.urandom(16)).decode()}\r\nSec-WebSocket-Version: 13\r\n\r\n'.encode())
+        s.f=s.k.makefile('rb'); 
+        while s.f.readline().strip(): pass
+        s.n=0; s.errs=[]
+    def cmd(s,m,**p):
+        s.n+=1; d=json.dumps({'id':s.n,'method':m,'params':p}).encode(); k=os.urandom(4); L=len(d)
+        hd=b'\x81'+(bytes([128|L]) if L<126 else bytes([254])+struct.pack('>H',L) if L<65536 else bytes([255])+struct.pack('>Q',L)); s.k.sendall(hd+k+bytes(b^k[i%4] for i,b in enumerate(d)))
+        while 1:
+            data=b''; fin=0
+            while not fin:
+                a,b=s.f.read(2); fin=a&128; L=b&127
+                if L==126: L=struct.unpack('>H',s.f.read(2))[0]
+                elif L==127: L=struct.unpack('>Q',s.f.read(8))[0]
+                data+=s.f.read(L)
+            j=json.loads(data)
+            if j.get('method') in('Runtime.exceptionThrown',): s.errs.append(json.dumps(j['params'])[:300])
+            if j.get('id')==s.n: return j.get('result',j)
+    def js(s,e):
+        r=s.cmd('Runtime.evaluate',expression=e,awaitPromise=True,returnByValue=True); assert 'exceptionDetails' not in r,json.dumps(r)[:400]; return r['result'].get('value')
+    def move(s,x,y): s.cmd('Input.dispatchMouseEvent',type='mouseMoved',x=x,y=y); time.sleep(.06)
+    def click(s,x,y,n=1):
+        s.move(x,y)
+        for i in range(1,n+1):
+            for t in('mousePressed','mouseReleased'): s.cmd('Input.dispatchMouseEvent',type=t,x=x,y=y,button='left',clickCount=i)
+        time.sleep(.35 if n==1 else .5)
+
+base,user,nr,shots=sys.argv[1:]; pw=os.environ['SOLA_TEST_PASSWORD']; port=9334
+ch=subprocess.Popen(['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome','--headless=new',f'--remote-debugging-port={port}',f'--user-data-dir={tempfile.mkdtemp()}','--window-size=1300,900','--no-first-run','--disable-extensions','about:blank'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+R=[]
+def t(n,ok,info=''): R.append(bool(ok)); print('PASS' if ok else 'FAIL',n,'' if ok else info)
+try:
+    for _ in range(100):
+        try: T=json.load(urllib.request.urlopen(f'http://127.0.0.1:{port}/json',timeout=2)); break
+        except Exception: time.sleep(.25)
+    c=CDP([x for x in T if x['type']=='page'][0]['webSocketDebuggerUrl']); c.cmd('Runtime.enable'); c.cmd('Page.enable')
+    c.cmd('Page.addScriptToEvaluateOnNewDocument',source="window.blocked=[];document.addEventListener('securitypolicyviolation',e=>blocked.push(e.violatedDirective+' '+e.blockedURI+' '+e.sample))")
+    def wait(e,s=15):
+        end=time.time()+s
+        while time.time()<end:
+            try:
+                if c.js(e): return True
+            except AssertionError: pass
+            time.sleep(.15)
+        return False
+    el=lambda i:f"document.getElementById('{i}')"
+    def click(i):
+        x,y=c.js(f"(()=>{{const e={el(i)};e.scrollIntoView({{block:'center'}});const r=e.getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]}})()"); c.click(x,y)
+    def type_(i,v): click(i); c.js(f"{el(i)}.select()"); c.cmd('Input.insertText',text=v)
+    def shot(n): open(f'{shots}/{n}.png','wb').write(base64.b64decode(c.cmd('Page.captureScreenshot',format='png')['data']))
+    bad=[]
+    c.cmd('Page.navigate',url=base+'/'); t('the address leads to the login page',wait(el('login:go')+'!=null')); shot('1-login'); bad+=c.js('blocked')
+    type_('login:user',user); type_('login:password','wrong'); click('login:go'); t('wrong password: message shown',wait("document.body.innerText.includes('is not right')"),c.js('document.body.innerText')); bad+=c.js('blocked')
+    type_('login:user',user); type_('login:password',pw); t0=time.time(); click('login:go'); t('login opens the jobs page',wait(el('search:find')+'!=null'),c.js('document.body.innerText')); print('     login took %.1f s'%(time.time()-t0)); shot('2-jobs')
+    type_('search:nr',nr); t0=time.time(); click('search:find'); link=f"[...document.querySelectorAll('#search a')].find(a=>a.textContent.trim()==={json.dumps(nr)})"
+    t('search lists the job without reloading the page',wait(link+'!=null'),c.js("document.getElementById('search').innerText")); print('     search took %.1f s'%(time.time()-t0)); shot('3-found'); bad+=c.js('blocked')
+    c.js(link+'.click()'); t('the job opens',wait("location.pathname.endsWith('/job.xhtml')&&document.querySelector('h1').textContent.includes(%s)"%json.dumps(nr))); shot('4-job'); bad+=c.js('blocked')
+    click('session:logout'); t('logging out returns to the login page',wait(el('login:go')+'!=null'))
+    t('nothing blocked by the script protection',not bad,bad[:3]); t('no page errors',not c.errs,c.errs[:2])
+finally: ch.terminate(); ch.wait(10)
+print(sum(R),'of',len(R),'passed'); sys.exit(not all(R))

@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:h="jakarta.faces.html" xmlns:ui="jakarta.faces.facelets" xmlns:p="primefaces">
+  <h:head>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <title><ui:insert name="title"/> - SOLA</title>
+    <h:outputStylesheet library="sola" name="sola.css"/>
+  </h:head>
+  <h:body>
+    <header>
+      <h:link outcome="/jobs" value="SOLA" styleClass="name"/>
+      <span id="who">#{request.remoteUser}</span>
+      <h:form id="session"><p:commandButton id="logout" value="Log out" action="#{loginBean.logout}" ajax="false"/></h:form>
+    </header>
+    <main><ui:insert name="content"/></main>
+  </h:body>
+</html>

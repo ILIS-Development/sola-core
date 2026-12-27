@@ -27,7 +27,6 @@
  */
 package org.sola.services.common.faults;
 
-import javax.xml.ws.WebFault;
 
 /**
  * An UnhandledFault is thrown for any unhandled exception raised by the
@@ -40,7 +39,6 @@ import javax.xml.ws.WebFault;
  *
  * @author soladev
  */
-@WebFault(name = "UnhandledFault")
 public class UnhandledFault extends AbstractFault {
 
     public UnhandledFault(String message, FaultInfoBean faultInfo) {

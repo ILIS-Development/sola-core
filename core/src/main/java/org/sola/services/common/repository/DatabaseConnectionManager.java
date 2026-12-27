@@ -31,9 +31,7 @@
  */
 package org.sola.services.common.repository;
 
-import java.io.InputStream;
 import java.io.Reader;
-import java.util.ResourceBundle;
 import org.apache.ibatis.io.Resources;
 import org.apache.ibatis.logging.LogFactory;
 import org.apache.ibatis.session.SqlSession;
@@ -76,11 +74,6 @@ public class DatabaseConnectionManager {
 
     private SqlSessionFactory sqlSessionFactory;
     private Class<? extends CommonMapper> mapperClass;
-    private static final String SHARED_ENV = "sharedDataSource";
-    private static final String SPECIFIC_ENV = "specificDataSource";
-    private static final String PROPERTY_FILENAME = "databaseConnection";
-    private static final String TRUE = "true";
-    private static final String SHARED_CONNECTION_PROP = "SHARED_CONNECTION";
 
     /**
      * This constructor is provided to simplify mocking of the DatabaseConnectionManager. Refer to
@@ -104,38 +97,10 @@ public class DatabaseConnectionManager {
         // logging provider. 
         LogFactory.useJdkLogging();
         try {
-            // Determine which data source to use - shared or specific
-            String environment = SPECIFIC_ENV;
-            ResourceBundle bundle = ResourceBundle.getBundle(PROPERTY_FILENAME);
-            if (bundle != null && TRUE.equalsIgnoreCase(
-                    bundle.getString(SHARED_CONNECTION_PROP))) {
-                environment = SHARED_ENV;
-            }
-            // Load the Mybatis configuration file and the mapper classes into the SqlSessionFactory. 
             if (sqlSessionFactory == null) {
-                if(environment.equalsIgnoreCase(SHARED_ENV)){
-                    // Try to get settings from the root META-INF folder
-                    System.out.println("Trying to load connection settings from the WEB-INF root folder");
-                    InputStream connConf = this.getClass().getClassLoader().getResourceAsStream("../" + CommonRepository.CONNECT_CONFIG_FILE_NAME);
-                    
-                    if(connConf != null){
-                        sqlSessionFactory = new SqlSessionFactoryBuilder().build(connConf, environment);
-                    } else {
-                        System.out.println("Trying to load connection settings from the META-INF of EAR root folder");
-                        connConf = this.getClass().getClassLoader().getResourceAsStream("../META-INF/" + CommonRepository.CONNECT_CONFIG_FILE_NAME);
-
-                        if(connConf != null){
-                            sqlSessionFactory = new SqlSessionFactoryBuilder().build(connConf, environment);
-                        } 
-                    }
+                try (Reader reader = Resources.getUrlAsReader(configFileUrl)) {
+                    sqlSessionFactory = new SqlSessionFactoryBuilder().build(reader);
                 }
-                
-                if (sqlSessionFactory == null){
-                    System.out.println("Loading connection settings from local EJB");
-                    Reader reader = Resources.getUrlAsReader(configFileUrl);
-                    sqlSessionFactory = new SqlSessionFactoryBuilder().build(reader, environment);
-                }
-
                 sqlSessionFactory.getConfiguration().addMapper(mapperClass);
                 this.mapperClass = mapperClass;
             }

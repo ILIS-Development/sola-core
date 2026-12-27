@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:h="jakarta.faces.html" xmlns:p="primefaces">
+  <h:head>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <title>Log in - SOLA</title>
+    <h:outputStylesheet library="sola" name="sola.css"/>
+  </h:head>
+  <h:body>
+    <main class="login">
+      <h1>SOLA</h1>
+      <h:form id="login">
+        <p:messages id="messages"/>
+        <div class="field">
+          <p:outputLabel for="user" value="User name"/>
+          <p:inputText id="user" value="#{loginBean.userName}" required="true" requiredMessage="Enter your user name." maxlength="40" autocomplete="username"/>
+        </div>
+        <div class="field">
+          <p:outputLabel for="password" value="Password"/>
+          <p:password id="password" value="#{loginBean.password}" required="true" requiredMessage="Enter your password." maxlength="200" autocomplete="current-password"/>
+        </div>
+        <p:commandButton id="go" value="Log in" action="#{loginBean.login}" ajax="false"/>
+      </h:form>
+    </main>
+  </h:body>
+</html>

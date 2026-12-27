@@ -27,7 +27,7 @@
  */
 package org.sola.services.ejb.search.repository.entities;
 
-import javax.persistence.Column;
+import jakarta.persistence.Column;
 
 /**
  * Search result object for the spatial search. Populated via a dynamic query.

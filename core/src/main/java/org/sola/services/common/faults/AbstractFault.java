@@ -27,13 +27,11 @@
  */
 package org.sola.services.common.faults;
 
-import javax.xml.ws.WebFault;
 
 /**
  *
  * @author soladev
  */
-@WebFault(name = "UnhandledFault")
 public class AbstractFault extends Exception {
 
     /**

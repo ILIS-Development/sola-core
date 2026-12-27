@@ -29,9 +29,9 @@
  */
 package org.sola.services.common.repository;
 
-import com.vividsolutions.jts.geom.Geometry;
-import com.vividsolutions.jts.io.ParseException;
-import com.vividsolutions.jts.io.WKBReader;
+import org.locationtech.jts.geom.Geometry;
+import org.locationtech.jts.io.ParseException;
+import org.locationtech.jts.io.WKBReader;
 import java.lang.reflect.Field;
 import java.lang.reflect.ParameterizedType;
 import java.util.ArrayList;
@@ -43,11 +43,11 @@ import java.util.Map;
 import java.util.logging.Level;
 import javax.naming.InitialContext;
 import javax.naming.NamingException;
-import javax.persistence.Cacheable;
-import javax.persistence.Column;
-import javax.persistence.Id;
-import javax.persistence.Table;
-import org.apache.commons.lang.ClassUtils;
+import jakarta.persistence.Cacheable;
+import jakarta.persistence.Column;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+import java.lang.invoke.MethodType;
 import org.sola.common.DateUtility;
 import org.sola.common.RolesConstants;
 import org.sola.common.SOLAException;
@@ -546,7 +546,7 @@ public class RepositoryUtility {
         Class<?> fieldType;
         String msg;
         if (columnInfo.getFieldType().isPrimitive()) {
-            fieldType = ClassUtils.primitiveToWrapper(columnInfo.getFieldType());
+            fieldType = MethodType.methodType(columnInfo.getFieldType()).wrap().returnType();
         } else {
             fieldType = columnInfo.getFieldType();
         }

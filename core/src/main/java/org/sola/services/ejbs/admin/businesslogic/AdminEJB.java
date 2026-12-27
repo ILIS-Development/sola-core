@@ -28,22 +28,17 @@
 package org.sola.services.ejbs.admin.businesslogic;
 
 import java.io.IOException;
-import java.security.MessageDigest;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
-import javax.activation.DataHandler;
-import javax.activation.DataSource;
-import javax.annotation.security.PermitAll;
-import javax.annotation.security.RolesAllowed;
-import javax.ejb.EJB;
-import javax.ejb.Stateless;
-import javax.mail.util.ByteArrayDataSource;
-import net.lingala.zip4j.exception.ZipException;
-import org.sola.common.FileUtility;
+import jakarta.annotation.security.PermitAll;
+import jakarta.annotation.security.RolesAllowed;
+import jakarta.ejb.EJB;
+import jakarta.ejb.Stateless;
 import org.sola.common.RolesConstants;
+import org.sola.common.security.PasswordHash;
 import org.sola.common.SOLAException;
 import org.sola.common.messaging.ClientMessage;
 import org.sola.services.common.EntityTable;
@@ -64,8 +59,11 @@ import org.sola.services.ejbs.admin.businesslogic.repository.entities.UserGroup;
  * roles.
  */
 @Stateless
-@EJB(name = "java:app/SOLA_SL/AdminEJBLocal", beanInterface = AdminEJBLocal.class)
+@EJB(name = "java:app/AdminEJBLocal", beanInterface = AdminEJBLocal.class)
 public class AdminEJB extends AbstractEJB implements AdminEJBLocal {
+
+    @EJB
+    private LoginEJBLocal loginEJB;
 
     @EJB
     private SystemEJBLocal systemEJB;
@@ -187,13 +185,7 @@ public class AdminEJB extends AbstractEJB implements AdminEJBLocal {
      */
     @Override
     public boolean checkCurrentUserPassword(String password) {
-        Map params = new HashMap<String, Object>();
-        params.put(CommonSqlProvider.PARAM_WHERE_PART, User.QUERY_WHERE_USERNAME_AND_PASSWORD);
-        params.put(User.PARAM_PASSWORD, this.getPasswordHash(password));
-        params.put(User.PARAM_USERNAME, getUserName());
-        User user = getRepository().getEntity(User.class, params);
-
-        return user != null && user.getUserName() != null && !user.getUserName().equals("");
+        return loginEJB.checkPassword(getUserName(), password);
     }
 
     /**
@@ -448,53 +440,10 @@ public class AdminEJB extends AbstractEJB implements AdminEJBLocal {
     private boolean changeUserPassword(String userName, String password) {
         Map params = new HashMap<String, Object>();
         params.put(CommonSqlProvider.PARAM_QUERY, User.QUERY_SET_PASSWORD);
-        params.put(User.PARAM_PASSWORD, getPasswordHash(password));
+        params.put(User.PARAM_PASSWORD, PasswordHash.create(password));
         params.put(User.PARAM_USERNAME, userName);
         params.put(User.PARAM_CHANGE_USER, this.getUserName());
-
-        ArrayList<HashMap> list = getRepository().executeFunction(params);
-
-        if (list.size() > 0 && list.get(0) != null && list.get(0).size() > 0) {
-            return ((Integer) ((Entry) list.get(0).entrySet().iterator().next()).getValue()) > 0;
-        } else {
-            return false;
-        }
-    }
-
-    /**
-     * Returns SHA-256 hash for the password.
-     *
-     * @param password Password string to hash.
-     */
-    private String getPasswordHash(String password) {
-        String hashString = null;
-
-        if (password != null && password.length() > 0) {
-            try {
-                MessageDigest md = MessageDigest.getInstance("SHA-256");
-                md.update(password.getBytes("UTF-8"));
-                byte[] hash = md.digest();
-
-                // Ticket #410 - Fix password encyption. Ensure 0 is prepended
-                // if the hex length is == 1 
-                StringBuilder sb = new StringBuilder();
-                for (int i = 0; i < hash.length; i++) {
-                    String hex = Integer.toHexString(0xff & hash[i]);
-                    if (hex.length() == 1) {
-                        sb.append('0');
-                    }
-                    sb.append(hex);
-                }
-
-                hashString = sb.toString();
-
-            } catch (Exception e) {
-                e.printStackTrace(System.err);
-                return null;
-            }
-        }
-
-        return hashString;
+        return Boolean.TRUE.equals(getRepository().getScalar(Boolean.class, params));
     }
 
     /**
@@ -567,101 +516,7 @@ public class AdminEJB extends AbstractEJB implements AdminEJBLocal {
         return getRepository().getEntityList(Language.class, params);
     }
 
-    /**
-     * It generates a script with the extracted records during the consolidation
-     * process. The generated script can be used to consolidate the records to
-     * another database.
-     *
-     * @return The file name as it is saved in the server and ready for
-     * download.
-     *
-     * @throws IOException
-     */
-    @RolesAllowed(RolesConstants.CONSOLIDATION_EXTRACT)
-    @Override
-    public String consolidationExtract(boolean everything, String password) {
-        String sqlStatement = "select system.consolidation_extract(#{current_user}, #{everything}) as vl";
-        String fileName = "consolidation.sql";
-        Map params = new HashMap();
-        params.put(CommonSqlProvider.PARAM_QUERY, sqlStatement);
-        params.put("current_user", getUser(getUserName()).getId());
-        params.put("everything", everything);
-        String extractedRecords = getRepository().getScalar(String.class, params);
-        try {
-            DataSource ds = new ByteArrayDataSource(extractedRecords, "text/plain; charset=UTF-8");
-            String fileNameInCache = FileUtility.saveFileFromStream(new DataHandler(ds), fileName);
-            return FileUtility.compress(fileNameInCache, password);
-        } catch (IOException iex) {
-            Object[] lstParams = {fileName, iex.getLocalizedMessage()};
-            throw new SOLAException(ClientMessage.ERR_FAILED_CREATE_NEW_FILE, lstParams);
-        }
-    }
 
-    /**
-     * It takes a file name that is in the server cache folder which is supposed
-     * to be the consolidated records and makes the consolidation.
-     *
-     * @param languageCode
-     * @param fileInServer
-     * @return
-     */
-    @RolesAllowed(RolesConstants.CONSOLIDATION_CONSOLIDATE)
-    @Override
-    public String consolidationConsolidate(String languageCode, String fileInServer, String password) {
-        String resultScript = "";
-        String sqlStatementUpload = "select system.script_to_schema(#{script}) as vl";
-        String sqlStatementConsolidate = "select system.consolidation_consolidate(#{current_user}) as vl";
-        String failingMessage = "Validation encountered serious errors. The consolidation failed.\r\n";
-        //Uncompress
-        try {
-            resultScript = resultScript + "Uncompressing file...";
-            String fileUncompressedName = FileUtility.uncompress(fileInServer, password);
-            resultScript = resultScript + "done.\r\n";
-            //Get script
-            resultScript = resultScript + "Retrieving script from uncommpressed file...";
-            String script = new String(FileUtility.readFileFromCache(fileUncompressedName));
-            resultScript = resultScript + "done.\r\n";
-
-            resultScript = resultScript + "Creating consolidation schema...\r\n";
-            //The script has commands that can create the consolidation schema
-            Map params = new HashMap();
-            params.put(CommonSqlProvider.PARAM_QUERY, sqlStatementUpload);
-            params.put("script", script);
-            getRepository().getScalar(String.class, params);
-            resultScript = resultScript + "Consolidation schema created with success.\r\n";
-
-            resultScript = resultScript + "Validating consolidation schema against the other tables...\r\n";
-            //It will check for consistancy before making the consolidation
-            List<ValidationResult> validationResultList = validateBeforeConsolidation(languageCode);
-
-            for (ValidationResult vr : validationResultList) {
-                String brResult = String.format("    BR:%s\r\n    Severity:%s\r\n    Passed:%s\r\n    Feedback:%s\r\n",
-                        vr.getName(), vr.getSeverity(), vr.isSuccessful(), vr.getFeedback());
-                resultScript = resultScript + brResult;
-            }
-
-            if (!systemEJB.validationSucceeded(validationResultList)) {
-                //If the validation fails the whole transaction is rolledback.
-                throw new RuntimeException(failingMessage);
-            } else {
-                resultScript = resultScript + "Validation finished with success.\r\n";
-            }
-
-            params = new HashMap();
-            params.put(CommonSqlProvider.PARAM_QUERY, sqlStatementConsolidate);
-            params.put("current_user", getUser(getUserName()).getId());
-            resultScript = resultScript + "Moving records from consolidation schema to the main tables...\r\n";
-            resultScript = resultScript + getRepository().getScalar(String.class, params);
-        } catch (ZipException ex) {
-            resultScript = String.format("%s\r\n%s\r\n%s", resultScript, "Uncompressing failed. Perhaps the password is not correct.", failingMessage);
-            throw new RuntimeException(resultScript);
-        } catch (RuntimeException ex) {
-            resultScript = String.format("%s\r\n%s\r\n%s", resultScript, ex.getMessage(), failingMessage);
-            throw new RuntimeException(resultScript);
-        } finally {
-            return resultScript;
-        }
-    }
 
     private List<ValidationResult> validateBeforeConsolidation(String languageCode) {
         List<BrValidation> brValidationList = this.systemEJB.getBrForConsolidation();

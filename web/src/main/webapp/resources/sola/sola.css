@@ -1,0 +1,17 @@
+body { margin: 0; font-family: system-ui, sans-serif; color: #1f2933; background: #f5f7f9; }
+header { display: flex; align-items: center; gap: 1rem; padding: .6rem 1.2rem; background: #1d4e5f; color: #fff; }
+header a { color: #fff; }
+header .name { font-weight: 600; margin-right: auto; }
+main { max-width: 80rem; margin: 1.2rem auto; padding: 0 1.2rem; }
+h1 { font-size: 1.4rem; }
+h2 { font-size: 1.1rem; margin-top: 1.6rem; }
+.login { max-width: 20rem; margin: 4rem auto; }
+.fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: .8rem 1.2rem; margin-bottom: 1rem; }
+.fields label, .login label { display: block; font-size: .85rem; margin-bottom: .2rem; }
+.fields .ui-inputfield, .login .ui-inputfield { width: 100%; box-sizing: border-box; }
+.login .field { margin-bottom: 1rem; }
+dl { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: .8rem 1.2rem; }
+dt { font-size: .85rem; color: #52606d; }
+dd { margin: 0; }
+.fields .ui-datepicker, .fields .p-datepicker { display: flex; }
+.fields .p-datepicker .ui-inputfield { flex: 1; width: auto; min-width: 0; }
