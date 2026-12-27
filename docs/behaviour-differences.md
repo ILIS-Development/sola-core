@@ -22,6 +22,9 @@ If the email service is on, the server log warns that they are not sent.
 | People to notify | `getNotifyParties` | Searches properties | Searches state land |
 | State land transactions | `changeStatusOfTransactionObjectsOnApproval`, `validateTransaction` | Not known | Extra steps for changing and disposing of state land parcels |
 
+**People to notify** is moved and tested both ways (`test/workflow.py`, `test/as_registry.sh`), as a new query in `WorkflowSqlProvider`. Properties changed by the
+job's own tasks are chosen as in the table: state land for State Land, other property for Registry. Properties a user listed on the job are used whatever their type.
+
 ## Written differently, expected to have the same effect (to confirm by test)
 `getService` (Registry also accepts an empty id) and `getAgents`.
 
@@ -45,6 +48,12 @@ Not compared yet: search, admin and system components, and business rules with t
 | Kinds of file | PDF, PNG, JPG and TIF, judged by the file name | The same kinds, judged by the contents |
 | Size of a file | No limit in the desktop applications | The setting `max-file-size` (10 MB as shipped), which SOLA had but did not use here |
 | Shared scan folder | Files are picked from it | Not included: files are chosen in the browser |
+| Finding people to notify | At most 100 properties; only if a task of the job has changed property or parcels; an owner of several properties is linked to the first only; right holders get the code `rightholder`, which does not exist (`rightHolder` does) | No limit; also from the properties listed on the job; linked to all their properties; right code |
+| Saving people found | Opening the screen fills the list, "Save" keeps it | A button finds and saves them |
+| Notification and objection tasks: started task, lodged and assigned job, a person's own comments, date of an objection | Checked only by the desktop screens, or not at all | Checked by the server |
+| Same person twice on a notification list or an objection | Possible | Refused |
+| Documents of a notification or objection | Any document can be added there | Chosen from the documents of the job |
+| Searching for people | Protected names can be found | Left out, unless the user is cleared to read them |
 | Repeated wrong passwords | No limit | After 5 in 15 minutes the user name has to wait |
 
 Worth knowing: fee rates are stored to two decimals, in both applications, so the smallest fee based on value is 1% of the value.

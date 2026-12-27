@@ -7,10 +7,14 @@ import jakarta.inject.Named;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.io.Serializable;
+import java.util.List;
+import java.util.Map;
 import org.sola.services.ejb.application.businesslogic.ApplicationEJBLocal;
+import org.sola.services.ejb.application.businesslogic.WorkflowEJBLocal;
 import org.sola.common.RolesConstants;
 import org.sola.services.ejb.application.repository.entities.Application;
 import org.sola.services.ejb.application.repository.entities.ApplicationStatusType;
+import org.sola.services.ejb.application.repository.entities.Service;
 import org.sola.services.ejb.system.businesslogic.SystemEJBLocal;
 
 /** One job, opened from its address: job.xhtml?id=... */
@@ -23,6 +27,13 @@ public class JobBean implements Serializable {
 
     @EJB
     private transient SystemEJBLocal system;
+
+    @EJB
+    private transient WorkflowEJBLocal workflow;
+
+    /** The tasks that have a page here, and that page. */
+    private static final Map<String, String> PAGES = Map.of(RolesConstants.SERVICE_START_NOTIFY, "/notify-list",
+            RolesConstants.SERVICE_START_OBJECTIONS, "/objection-list");
 
     private String id;
     private Application job;
@@ -57,6 +68,59 @@ public class JobBean implements Serializable {
     public String removeDocument(String sourceId) {
         applications.removeDocument(id, sourceId);
         return "/job.xhtml?faces-redirect=true&id=" + id;
+    }
+
+    public String pageOf(Service task) {
+        return PAGES.get(task.getRequestTypeCode());
+    }
+
+    /** What may be done with a task, as in the desktop screens. The server checks it again. */
+    private boolean isActionable(Service task, String role, String... statuses) {
+        return pageOf(task) != null && ApplicationStatusType.LODGED.equals(job.getStatusCode()) && job.getAssigneeId() != null
+                && List.of(statuses).contains(task.getStatusCode()) && TaskPage.external().isUserInRole(role);
+    }
+
+    public boolean isStartable(Service task) {
+        return isActionable(task, RolesConstants.APPLICATION_SERVICE_START, "lodged") && TaskPage.external().isUserInRole(task.getRequestTypeCode());
+    }
+
+    public boolean isCompletable(Service task) {
+        return isActionable(task, RolesConstants.APPLICATION_SERVICE_COMPLETE, "pending");
+    }
+
+    public boolean isReopenable(Service task) {
+        return isActionable(task, RolesConstants.APPLICATION_SERVICE_REVERT, "completed");
+    }
+
+    public boolean isAssignable() {
+        return job != null && job.getAssigneeId() == null && ApplicationStatusType.LODGED.equals(job.getStatusCode())
+                && TaskPage.external().isUserInRole(RolesConstants.APPLICATION_ASSIGN_TO_YOURSELF);
+    }
+
+    public String assignToMe() {
+        return act(() -> workflow.assignToMe(id, Labels.LANGUAGE));
+    }
+
+    public String start(Service task) {
+        return TaskPage.attempt(() -> {
+            workflow.startTask(id, task.getId(), Labels.LANGUAGE);
+            return pageOf(task) + ".xhtml?faces-redirect=true&task=" + task.getId();
+        });
+    }
+
+    public String complete(Service task) {
+        return act(() -> workflow.completeTask(id, task.getId(), Labels.LANGUAGE));
+    }
+
+    public String reopen(Service task) {
+        return act(() -> workflow.reopenTask(id, task.getId(), Labels.LANGUAGE));
+    }
+
+    private String act(Runnable action) {
+        return TaskPage.attempt(() -> {
+            action.run();
+            return "/job.xhtml?faces-redirect=true&id=" + id;
+        });
     }
 
     /** Only Registry charges fees. */

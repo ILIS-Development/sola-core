@@ -286,6 +286,24 @@ public class ClientMessage {
     public static final String CHECK_FILE_KIND = CHECK + "111";
     /** clichck112 - The file is larger than the setting max-file-size. */
     public static final String CHECK_FILE_SIZE = CHECK + "112";
+    /** clichck113 - The task is not started, or the user may not work on it. */
+    public static final String CHECK_TASK_NOT_WORKABLE = CHECK + "113";
+    /** clichck114 - The action does not suit the present state of the task. */
+    public static final String CHECK_TASK_ACTION = CHECK + "114";
+    /** clichck115 - The job has to be assigned first. */
+    public static final String CHECK_JOB_NOT_ASSIGNED = CHECK + "115";
+    /** clichck116 - A person is needed. */
+    public static final String CHECK_PERSON_NEEDED = CHECK + "116";
+    /** clichck117 - The person is already on the list. */
+    public static final String CHECK_PERSON_LISTED = CHECK + "117";
+    /** clichck118 - The lodged date is needed. */
+    public static final String CHECK_OBJECTION_LODGED = CHECK + "118";
+    /** clichck119 - The resolution date is before the lodged date. */
+    public static final String CHECK_OBJECTION_DATES = CHECK + "119";
+    /** clichck120 - The comment is empty. */
+    public static final String CHECK_COMMENT_NEEDED = CHECK + "120";
+    /** clichck121 - Only the author, or a user with the role for it, may change a comment. */
+    public static final String CHECK_COMMENT_AUTHOR = CHECK + "121";
     /** clichck110 - Only a lodged job can be changed. */
     public static final String CHECK_APP_NOT_EDITABLE = CHECK + "110";
     /**

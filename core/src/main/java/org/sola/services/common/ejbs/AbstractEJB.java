@@ -83,6 +83,7 @@ import org.sola.services.common.repository.entities.AbstractEntity;
     RolesConstants.GIS_PRINT,
     RolesConstants.CADASTRE_PARCEL_SAVE,
     RolesConstants.PARTY_SAVE,
+    RolesConstants.PARTY_SEARCH,
     RolesConstants.PARTY_RIGHTHOLDERS_SAVE,
     RolesConstants.REPORTS_VIEW,
     RolesConstants.ADMIN_MANAGE_SECURITY,
@@ -106,7 +107,8 @@ import org.sola.services.common.repository.entities.AbstractEntity;
     RolesConstants.SERVICE_START_PUBLIC_DISPLAY,
     RolesConstants.SERVICE_START_OBJECTIONS,
     RolesConstants.SERVICE_START_NOTIFY,
-    RolesConstants.SERVICE_START_NEGOTIATE
+    RolesConstants.SERVICE_START_NEGOTIATE,
+    RolesConstants.WORKFLOW_EDIT_OBJECTION_COMMENT
 })
 public abstract class AbstractEJB implements AbstractEJBLocal {
 

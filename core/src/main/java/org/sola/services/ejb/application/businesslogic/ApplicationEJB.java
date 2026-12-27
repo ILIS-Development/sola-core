@@ -420,9 +420,7 @@ public class ApplicationEJB extends AbstractEJB implements ApplicationEJBLocal {
         if (contact.isRedacted()) {
             return;
         }
-        require(StringUtility.isEmpty(contact.getEmail()) || contact.getEmail().matches("[^@\\s]+@[^@\\s]+\\.[^@\\s]+"),
-                ClientMessage.CHECK_INVALID_EMAIL);
-        require(StringUtility.isEmpty(contact.getPhone()) || contact.getPhone().matches("\\+?[0-9\\s]+"), ClientMessage.CHECK_INVALID_PHONE);
+        checkPhoneAndEmail(contact);
         if (registry) {
             require(!StringUtility.isEmpty(contact.getName()), ClientMessage.CHECK_APP_CONTACT_PERSON_NAME);
             require(!StringUtility.isEmpty(contact.getLastName()), ClientMessage.CHECK_APP_CONTACT_PERSON_LASTNAME);
@@ -430,6 +428,12 @@ public class ApplicationEJB extends AbstractEJB implements ApplicationEJBLocal {
                     ClientMessage.CHECK_APP_CONTACT_PERSON_ADDRESS);
             require(!application.isNew() || contact.getGenderCode() != null, ClientMessage.CHECK_NOTNULL_GENDER);
         }
+    }
+
+    static void checkPhoneAndEmail(Party contact) {
+        require(StringUtility.isEmpty(contact.getEmail()) || contact.getEmail().matches("[^@\\s]+@[^@\\s]+\\.[^@\\s]+"),
+                ClientMessage.CHECK_INVALID_EMAIL);
+        require(StringUtility.isEmpty(contact.getPhone()) || contact.getPhone().matches("\\+?[0-9\\s]+"), ClientMessage.CHECK_INVALID_PHONE);
     }
 
     private static void require(boolean ok, String messageCode) {

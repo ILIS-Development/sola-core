@@ -1,4 +1,5 @@
 """Real-browser check (Chrome) of login, job search, opening a job and logging out.
+If the job has notification and objection tasks that are not started yet, those are tried too, which leaves records on the job: use a throwaway one.
 Usage: SOLA_TEST_PASSWORD=... browser.py <base url> <user> <job number> <folder for screenshots>"""
 import base64,json,os,socket,struct,subprocess,sys,tempfile,time,urllib.request
 class CDP:
@@ -83,6 +84,22 @@ try:
     c.js("window.asked=0;window.confirm=()=>{asked++;return false}"); c.js(rowjs+".querySelector('button').click()"); time.sleep(1.2)
     t('Remove asks first, and "Cancel" keeps the document',c.js('window.asked')==1 and c.js(rowjs+'!=null')); c.js("window.confirm=()=>true"); c.js(rowjs+".querySelector('button').click()"); time.sleep(.5)
     t('"OK" takes it off the job',wait("document.querySelector('[id=\"docs:documents\"]')!=null&&window.asked===undefined&&"+rowjs+'==null')); bad+=c.js('blocked')
+    # The tasks: start, find people, search for a person, record an objection and its timeline
+    task=lambda name:f"[...document.querySelectorAll('[id=\"tasks:services\"] tbody tr')].find(r=>r.textContent.includes({json.dumps(name)}))"
+    button=lambda r,label:f"[...({r}).querySelectorAll('button')].find(b=>b.textContent.trim()==={json.dumps(label)})"
+    labels_ok="[...document.querySelectorAll('.fields label')].filter(l=>l.offsetParent&&!l.closest('.ticks')).every(l=>{const f=l.nextElementSibling;if(!f)return false;const a=l.getBoundingClientRect(),b=f.getBoundingClientRect();return Math.abs(a.left-b.left)<3&&b.top>=a.bottom-3&&b.width>0})"
+    if c.js(f"{task('Notifications')}!=null&&{button(task('Notifications'),'Start')}!=null"):
+        job=c.js('location.href'); shot('9-tasks'); c.js(button(task('Notifications'),'Start')+'.click()'); t('Start opens the people to notify',wait(el('notify:find')+'!=null'),c.js('document.body.innerText')[:300]); bad+=c.js('blocked')
+        click('notify:find'); t('the people on the properties are listed',wait("document.body.innerText.includes('added.')&&document.querySelectorAll('[id=\"notify:people\"] tbody tr').length>0"),c.js('document.body.innerText')[:300]); shot('10-people'); bad+=c.js('blocked')
+        c.js(el('notify:add')+'.click()'); t('the page for one person opens',wait(el('person:search')+'!=null')); t('every box is directly under its label',c.js(labels_ok))
+        type_('person:search','an'); click('person:findPerson'); t('people are found without reloading the page',wait(el('person:partyId')+'!=null'),c.js('document.body.innerText')[:300]); shot('11-person'); bad+=c.js('blocked')
+        c.cmd('Page.navigate',url=job); wait(task('Objections')+'!=null'); c.js(button(task('Objections'),'Start')+'.click()'); t('Start opens the objections',wait(el('objections:add')+'!=null')); c.js(el('objections:add')+'.click()'); wait(el('objection:nr')+'!=null')
+        t('today is filled in as the lodged date',c.js("document.getElementById('objection:lodged_input').value")==time.strftime('%d/%m/%Y')); t('every box on the objection is directly under its label',c.js(labels_ok))
+        type_('objection:nr','BT 1'); type_('objection:description','Value too high'); c.js("document.querySelector('.ticks input').click()"); shot('12-objection'); bad+=c.js('blocked'); click('objection:save')
+        t('the objection is saved, with its property ticked',wait(el('timeline:save')+'!=null')and c.js("document.querySelector('.ticks input').checked"),c.js('document.body.innerText')[:300])
+        type_('timeline:comment','Phoned the objector'); click('timeline:save'); t('an event is added to the timeline',wait("document.getElementById('timeline:list').textContent.includes('Phoned the objector')")); c.js("document.getElementById('timeline').scrollIntoView()"); shot('13-timeline'); bad+=c.js('blocked')
+        c.cmd('Page.navigate',url=job); wait(task('Objections')+'!=null'); c.js("window.asked=0;window.confirm=()=>{asked++;return false}"); c.js(button(task('Objections'),'Complete')+'.click()'); time.sleep(1); t('Complete asks first',c.js('window.asked')==1 and c.js(button(task('Objections'),'Complete')+'!=null'))
+        c.js("window.confirm=()=>true"); c.js(button(task('Objections'),'Complete')+'.click()'); t('the task is completed',wait(button(task('Objections'),'Reopen')+'!=null')); bad+=c.js('blocked')
     click('session:logout'); t('logging out returns to the login page',wait(el('login:go')+'!=null'))
     t('nothing blocked by the script protection',not bad,bad[:3]); t('no page errors',not c.errs,c.errs[:2])
 finally: ch.terminate(); ch.wait(10)

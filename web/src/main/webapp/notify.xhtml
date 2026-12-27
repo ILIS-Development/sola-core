@@ -1,0 +1,33 @@
+<ui:composition template="/WEB-INF/page.xhtml" xmlns:ui="jakarta.faces.facelets" xmlns:h="jakarta.faces.html" xmlns:f="jakarta.faces.core" xmlns:p="primefaces">
+  <ui:define name="title">Person to notify</ui:define>
+  <ui:define name="content">
+    <f:metadata><f:viewParam name="task" value="#{notifyBean.task}"/><f:viewParam name="id" value="#{notifyBean.id}"/><f:viewAction action="#{notifyBean.load}"/></f:metadata>
+    <p><h:link id="back" outcome="/job" value="Job #{notifyBean.jobNr}"><f:param name="id" value="#{notifyBean.jobId}"/></h:link></p>
+    <h1>#{notifyBean.id == null ? 'Add a person to notify' : labels.person(notifyBean.party)}</h1>
+    <p:outputPanel id="readOnly" rendered="#{!notifyBean.workable}">This task cannot be changed now. To work on it, it has to be started on a lodged job, and you need the role for it.</p:outputPanel>
+    <h:form id="person">
+      <p:messages id="messages"/>
+      <ui:fragment rendered="#{notifyBean.id == null}"><ui:include src="/WEB-INF/person.xhtml"><ui:param name="bean" value="#{notifyBean}"/></ui:include></ui:fragment>
+      <ui:fragment rendered="#{notifyBean.party != null}"><dl>
+        <div><dt>Address</dt><dd>#{notifyBean.party.address.description}</dd></div>
+        <div><dt>Phone</dt><dd>#{notifyBean.party.phone}</dd></div>
+        <div><dt>Email</dt><dd>#{notifyBean.party.email}</dd></div>
+      </dl></ui:fragment>
+      <h2>Notification</h2>
+      <div class="fields">
+        <div><p:outputLabel for="relationship" value="Relationship to the land *"/><p:selectOneMenu id="relationship" value="#{notifyBean.relationship}" disabled="#{!notifyBean.workable}"><f:selectItems value="#{notifyBean.relationships}" var="t" itemLabel="#{t.displayValue}" itemValue="#{t.code}"/></p:selectOneMenu></div>
+      </div>
+      <div class="fields wide"><div><p:outputLabel for="description" value="Notes"/><h:inputTextarea id="description" value="#{notifyBean.description}" rows="4" disabled="#{!notifyBean.workable}"/></div></div>
+      <h2>Properties</h2>
+      <h:outputText value="The job has no properties that are in the system." rendered="#{empty notifyBean.propertyItems}"/>
+      <h:selectManyCheckbox id="properties" value="#{notifyBean.properties}" layout="pageDirection" styleClass="ticks" disabled="#{!notifyBean.workable}" rendered="#{!empty notifyBean.propertyItems}"><f:selectItems value="#{notifyBean.propertyItems}"/></h:selectManyCheckbox>
+      <h2>Documents</h2>
+      <h:outputText value="The job has no documents. Add them on the job first, then tick them here." rendered="#{empty notifyBean.documentItems}"/>
+      <h:selectManyCheckbox id="documents" value="#{notifyBean.documents}" layout="pageDirection" styleClass="ticks" disabled="#{!notifyBean.workable}" rendered="#{!empty notifyBean.documentItems}"><f:selectItems value="#{notifyBean.documentItems}"/></h:selectManyCheckbox>
+      <div class="actions">
+        <p:commandButton id="save" value="Save" action="#{notifyBean.save}" ajax="false" rendered="#{notifyBean.workable}"/>
+        <h:link value="#{notifyBean.workable ? 'Cancel' : 'Back to the list'}" outcome="/notify-list"><f:param name="task" value="#{notifyBean.task}"/></h:link>
+      </div>
+    </h:form>
+  </ui:define>
+</ui:composition>

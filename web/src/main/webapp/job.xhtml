@@ -18,12 +18,22 @@
 </h:panelGroup>
     </dl>
     <h2>Tasks</h2>
-    <p:dataTable id="services" value="#{jobBean.job.serviceList}" var="r" emptyMessage="No tasks." size="small">
-      <p:column headerText="Task">#{labels.service(r.requestTypeCode)}</p:column>
-      <p:column headerText="Status">#{labels.serviceStatus(r.statusCode)}</p:column>
-      <p:column headerText="Lodged"><h:outputText value="#{r.lodgingDatetime}"><f:convertDateTime pattern="d MMM yyyy" timeZone="#{labels.timeZone}"/></h:outputText></p:column>
-      <p:column headerText="Notes">#{r.actionNotes}</p:column>
-    </p:dataTable>
+    <h:form id="tasks">
+      <p:messages id="messages"/>
+      <h:panelGroup layout="block" styleClass="actions" rendered="#{jobBean.assignable}">This job is not assigned to anyone. <p:commandButton id="assign" value="Assign it to me" action="#{jobBean.assignToMe}" ajax="false" styleClass="ui-button-secondary"/></h:panelGroup>
+      <p:dataTable id="services" value="#{jobBean.job.serviceList}" var="r" emptyMessage="No tasks." size="small">
+        <p:column headerText="Task">#{labels.service(r.requestTypeCode)}</p:column>
+        <p:column headerText="Status">#{labels.serviceStatus(r.statusCode)}</p:column>
+        <p:column headerText="Lodged"><h:outputText value="#{r.lodgingDatetime}"><f:convertDateTime pattern="d MMM yyyy" timeZone="#{labels.timeZone}"/></h:outputText></p:column>
+        <p:column headerText="Notes">#{r.actionNotes}</p:column>
+        <p:column headerText="">
+          <h:link outcome="#{jobBean.pageOf(r)}" value="Open" rendered="#{jobBean.pageOf(r) != null and r.statusCode != 'lodged'}"><f:param name="task" value="#{r.id}"/></h:link>
+          <p:commandButton value="Start" rendered="#{jobBean.isStartable(r)}" action="#{jobBean.start(r)}" ajax="false"/>
+          <p:commandButton value="Complete" rendered="#{jobBean.isCompletable(r)}" action="#{jobBean.complete(r)}" ajax="false" styleClass="ui-button-secondary" onclick="if (!confirm('Complete this task? It cannot be changed after that, unless it is reopened.')) return false;"/>
+          <p:commandButton value="Reopen" rendered="#{jobBean.isReopenable(r)}" action="#{jobBean.reopen(r)}" ajax="false" styleClass="ui-button-secondary"/>
+        </p:column>
+      </p:dataTable>
+    </h:form>
     <h2>Properties</h2>
     <p:dataTable id="properties" value="#{jobBean.job.propertyList}" var="r" emptyMessage="No properties." size="small">
       <p:column headerText="Property">#{r.nameFirstpart} #{r.nameLastpart}</p:column>
@@ -38,7 +48,6 @@
     </p:dataTable>
     <h2>Documents</h2>
     <h:form id="docs">
-      <p:messages id="messages"/>
       <p:dataTable id="documents" value="#{jobBean.job.sourceList}" var="r" emptyMessage="No documents." size="small">
         <p:column headerText="Number">#{r.laNr}</p:column>
         <p:column headerText="Type">#{labels.document(r.typeCode)}</p:column>

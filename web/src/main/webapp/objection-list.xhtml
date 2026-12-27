@@ -1,0 +1,23 @@
+<ui:composition template="/WEB-INF/page.xhtml" xmlns:ui="jakarta.faces.facelets" xmlns:h="jakarta.faces.html" xmlns:f="jakarta.faces.core" xmlns:p="primefaces">
+  <ui:define name="title">Objections</ui:define>
+  <ui:define name="content">
+    <f:metadata><f:viewParam name="task" value="#{objectionListBean.task}"/><f:viewAction action="#{objectionListBean.load}"/></f:metadata>
+    <p><h:link id="back" outcome="/job" value="Job #{objectionListBean.jobNr}"><f:param name="id" value="#{objectionListBean.jobId}"/></h:link></p>
+    <h1>Objections</h1>
+    <p:outputPanel id="readOnly" rendered="#{!objectionListBean.workable}">This task cannot be changed now. To work on it, it has to be started on a lodged job, and you need the role for it.</p:outputPanel>
+    <h:form id="objections">
+      <p:messages id="messages"/>
+      <p><h:outputText id="unsettled" value="#{objectionListBean.unsettled} of #{objectionListBean.objections.size()} not settled yet." rendered="#{!empty objectionListBean.objections}"/></p>
+      <p:dataTable id="list" value="#{objectionListBean.objections}" var="r" emptyMessage="No objections." size="small" paginator="true" rows="50" paginatorAlwaysVisible="false">
+        <p:column headerText="Reference"><h:link outcome="/objection" value="#{empty r.nr ? 'No reference' : r.nr}"><f:param name="task" value="#{objectionListBean.task}"/><f:param name="id" value="#{r.id}"/></h:link></p:column>
+        <p:column headerText="Status">#{labels.objectionStatus(r.statusCode)}</p:column>
+        <p:column headerText="Lodged"><h:outputText value="#{r.lodgedDate}"><f:convertDateTime pattern="d MMM yyyy" timeZone="#{labels.timeZone}"/></h:outputText></p:column>
+        <p:column headerText="Objectors">#{labels.people(r.partyList)}</p:column>
+        <p:column headerText="Properties">#{labels.properties(r.propertyList)}</p:column>
+        <p:column headerText="Resolved"><h:outputText value="#{r.resolutionDate}"><f:convertDateTime pattern="d MMM yyyy" timeZone="#{labels.timeZone}"/></h:outputText></p:column>
+        <p:column headerText="" rendered="#{objectionListBean.workable}"><p:commandButton value="Delete" rendered="#{true}" action="#{objectionListBean.remove(r.id)}" ajax="false" immediate="true" styleClass="ui-button-secondary" onclick="if (!confirm('Delete this objection and its timeline?')) return false;"/></p:column>
+      </p:dataTable>
+      <p><h:link id="add" outcome="/objection" value="Record an objection" rendered="#{objectionListBean.workable}"><f:param name="task" value="#{objectionListBean.task}"/></h:link></p>
+    </h:form>
+  </ui:define>
+</ui:composition>
