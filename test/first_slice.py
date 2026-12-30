@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Tests login, permissions, job search and opening a job against a running trial with DEMO data. It changes the trial database, and puts it back.
 Usage: first_slice.py <base url> <command that runs psql on the trial database>"""
+import zlib
 from trial import *
 
 USERS = {'zt_all': ('true', None), 'zt_view': ('true', ['ApplnView', 'DashbrdViewAssign']), 'zt_none': ('true', []),
@@ -19,6 +20,9 @@ person = sql(f"SELECT name FROM party.party WHERE id = '{contact}'")
 
 try:
     b = Browser().get('/jobs.xhtml')
+    style = re.search(r'href="/[^/]+(/jakarta.faces.resource/sola.css[^"]*)"', Browser().get('/login.xhtml').text)
+    sheet = Browser().get(style.group(1)) if style else None
+    check('a changed style sheet gets a new address, so that browsers do not keep the old one', style and 'v=%x' % zlib.crc32(sheet.bytes) in style.group(1) and '.fields.wide' in sheet.text, style and style.group(1))
     check('without a login, the jobs page leads to the login page', b.url.endswith('/login.xhtml') and 'login:password' in b.text, b.url)
     b.get(f'/job.xhtml?id={job}')
     check('without a login, a job cannot be opened', nr not in b.text and 'login:password' in b.text)
