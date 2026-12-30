@@ -1,0 +1,25 @@
+<ui:composition xmlns:ui="jakarta.faces.facelets" xmlns:h="jakarta.faces.html" xmlns:f="jakarta.faces.core" xmlns:p="primefaces">
+  <h:panelGroup id="known" layout="block" rendered="#{bean.person.searchable}">
+    <div class="add">
+      <div><p:outputLabel for="search" value="Find someone already in the system"/><p:inputText id="search" value="#{bean.person.search}" maxlength="100"/></div>
+      <p:commandButton id="findPerson" value="Search" action="#{bean.findPerson}" process="@this search" update="known" styleClass="ui-button-secondary"/>
+      <ui:fragment rendered="#{!empty bean.person.found}"><div><p:outputLabel for="partyId" value="Person"/>
+        <p:selectOneMenu id="partyId" value="#{bean.person.partyId}" filter="true" filterMatchMode="contains">
+          <f:selectItem itemLabel="Choose..." itemValue=""/><f:selectItems value="#{bean.person.found}"/>
+        </p:selectOneMenu></div></ui:fragment>
+      <h:outputText id="nobody" value="Nobody found. Type at least two letters of the name." rendered="#{bean.person.found != null and empty bean.person.found}"/>
+      <h:outputText id="many" value="Only the first 100 are listed. Type more of the name." rendered="#{bean.person.found.size() ge 100}"/>
+    </div>
+  </h:panelGroup>
+  <ui:fragment rendered="#{bean.person.creatable}">
+    <p>#{bean.person.searchable ? 'Or fill in someone new:' : 'Fill in the person:'}</p>
+    <div class="fields">
+      <div><p:outputLabel for="organisation" value="Kind"/><p:selectOneMenu id="organisation" value="#{bean.person.organisation}"><f:selectItem itemLabel="Person" itemValue="false"/><f:selectItem itemLabel="Organisation" itemValue="true"/></p:selectOneMenu></div>
+      <div><p:outputLabel for="name" value="First name, or organisation"/><p:inputText id="name" value="#{bean.person.name}" maxlength="255"/></div>
+      <div><p:outputLabel for="lastName" value="Last name"/><p:inputText id="lastName" value="#{bean.person.lastName}" maxlength="50"/></div>
+      <div><p:outputLabel for="phone" value="Phone"/><p:inputText id="phone" value="#{bean.person.phone}" maxlength="15"/></div>
+      <div><p:outputLabel for="email" value="Email"/><p:inputText id="email" value="#{bean.person.email}" maxlength="50"/></div>
+      <div><p:outputLabel for="address" value="Address"/><p:inputText id="address" value="#{bean.person.address}" maxlength="255"/></div>
+    </div>
+  </ui:fragment>
+</ui:composition>

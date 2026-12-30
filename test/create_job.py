@@ -102,7 +102,7 @@ try:
     if not STATE_LAND:
         check('Registry: fees are worked out again, without the removed property', float(job('a.services_fee')) == 100 + second, job('a.services_fee'))
     change(all_, description=MARK + ' overwritten')
-    check('someone with an older copy open cannot overwrite it', 'Someone else has changed this job' in all_.text and job('a.description') == MARK + ' changed')
+    check('someone with an older copy open cannot overwrite it', 'Someone else has changed this' in all_.text and job('a.description') == MARK + ' changed')
 
     # Protected contact
     sql(f"UPDATE party.party SET redact_code = '02SEC_Restricted' WHERE id = (SELECT contact_person_id FROM application.application WHERE id = '{id_}')")

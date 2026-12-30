@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs create_job.py and documents.py with the trial switched to Registry, then switches it back to State Land. Restarts the web service twice.
+# Runs create_job.py, documents.py and workflow.py with the trial switched to Registry, then switches it back to State Land. Restarts the web service twice.
 # Usage: as_registry.sh <base url> <web container> <database container>
 set -uo pipefail
 url=$1 web=$2 psql="docker exec -i $3 psql -U postgres -d sola"
@@ -11,6 +11,10 @@ switch() {
 }
 trap 'switch ssl' EXIT
 switch sr || exit 1
-bad=0
-for t in create_job documents; do python3 "$(dirname "$0")/$t.py" "$url" "$psql" || bad=1; done
+out=$(mktemp -d); bad=0
+run() { python3 "$(dirname "$0")/$1.py" "$url" "$psql" >"$out/$1" 2>&1; }
+# At the same time: each has its own users and jobs
+run create_job & a=$!; run documents & b=$!; run workflow & c=$!
+for p in $a $b $c; do wait "$p" || bad=1; done
+cat "$out"/*; rm -r "$out"
 exit $bad

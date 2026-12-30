@@ -10,8 +10,12 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TimeZone;
+import java.util.stream.Collectors;
 import org.sola.services.common.repository.entities.AbstractCodeEntity;
+import org.sola.services.ejb.administrative.repository.entities.BaUnitBasic;
 import org.sola.services.ejb.application.businesslogic.ApplicationEJBLocal;
+import org.sola.services.ejb.application.businesslogic.WorkflowEJBLocal;
+import org.sola.services.ejb.party.repository.entities.Party;
 
 /** Turns stored codes such as "lodged" into the words shown on screen. */
 @Named
@@ -25,11 +29,15 @@ public class Labels implements Serializable {
     private transient ApplicationEJBLocal applications;
     @EJB
     private transient SourceEJBLocal sources;
+    @EJB
+    private transient WorkflowEJBLocal workflow;
 
     private final Map<String, String> jobStatus = new HashMap<>();
     private final Map<String, String> service = new HashMap<>();
     private final Map<String, String> serviceStatus = new HashMap<>();
     private final Map<String, String> document = new HashMap<>();
+    private final Map<String, String> relationship = new HashMap<>();
+    private final Map<String, String> objectionStatus = new HashMap<>();
 
     @PostConstruct
     void load() {
@@ -37,6 +45,8 @@ public class Labels implements Serializable {
         fill(service, applications.getRequestTypes(LANGUAGE));
         fill(serviceStatus, applications.getServiceStatusTypes(LANGUAGE));
         fill(document, sources.getSourceTypes(LANGUAGE));
+        fill(relationship, workflow.getNotifyRelationshipTypes(LANGUAGE));
+        fill(objectionStatus, workflow.getObjectionStatuses(LANGUAGE));
     }
 
     private static void fill(Map<String, String> labels, List<? extends AbstractCodeEntity> codes) {
@@ -62,5 +72,34 @@ public class Labels implements Serializable {
 
     public String serviceStatus(String code) {
         return serviceStatus.getOrDefault(code, code);
+    }
+
+    public String relationship(String code) {
+        return relationship.getOrDefault(code, code);
+    }
+
+    public String objectionStatus(String code) {
+        return objectionStatus.getOrDefault(code, code);
+    }
+
+    /** A person's name. Someone the user is not cleared to see at all is not loaded. */
+    public String person(Party party) {
+        return party == null ? "Restricted" : fullName(party.getName(), party.getLastName());
+    }
+
+    static String fullName(String name, String lastName) {
+        return ((name == null ? "" : name) + " " + (lastName == null ? "" : lastName)).trim();
+    }
+
+    public String people(List<Party> parties) {
+        return parties == null ? "" : parties.stream().map(this::person).collect(Collectors.joining(", "));
+    }
+
+    public String properties(List<BaUnitBasic> properties) {
+        return properties == null ? "" : properties.stream().map(Labels::propertyName).sorted().collect(Collectors.joining(", "));
+    }
+
+    static String propertyName(BaUnitBasic property) {
+        return fullName(property.getNameFirstpart(), property.getNameLastpart());
     }
 }

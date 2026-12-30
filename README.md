@@ -1,7 +1,7 @@
 # SOLA core
 
 A shared, web based core for SOLA Registry and SOLA State Land, being built by ILIS-Development from FAO's open source SOLA software.
-Not an official FAO project. **Early work: a first trial only, not for real use.** It can log in, and find, open, create and change a job, and add documents to it, as State Land or as Registry.
+Not an official FAO project. **Early work: a first trial only, not for real use.** It can log in, and find, open, create and change a job, add documents to it, and work on its notification and objection tasks, as State Land or as Registry.
 
 ## Aim
 One set of server code and one database structure. Settings decide whether an installation runs as Registry, State Land or both.

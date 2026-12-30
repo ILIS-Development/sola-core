@@ -1,0 +1,66 @@
+<ui:composition template="/WEB-INF/page.xhtml" xmlns:ui="jakarta.faces.facelets" xmlns:h="jakarta.faces.html" xmlns:f="jakarta.faces.core" xmlns:p="primefaces">
+  <ui:define name="title">Objection</ui:define>
+  <ui:define name="content">
+    <f:metadata><f:viewParam name="task" value="#{objectionBean.task}"/><f:viewParam name="id" value="#{objectionBean.id}"/><f:viewAction action="#{objectionBean.load}"/></f:metadata>
+    <p><h:link id="back" outcome="/job" value="Job #{objectionBean.jobNr}"><f:param name="id" value="#{objectionBean.jobId}"/></h:link></p>
+    <h1>#{objectionBean.id == null ? 'Record an objection' : 'Objection '.concat(empty objectionBean.nr ? '' : objectionBean.nr)}</h1>
+    <p:outputPanel id="readOnly" rendered="#{!objectionBean.workable}">This task cannot be changed now. To work on it, it has to be started on a lodged job, and you need the role for it.</p:outputPanel>
+    <h:form id="objection" autocomplete="off">
+      <p:messages id="messages"/>
+      <div class="fields">
+        <div><p:outputLabel for="nr" value="Reference"/><p:inputText id="nr" value="#{objectionBean.nr}" maxlength="50" disabled="#{!objectionBean.workable}"/></div>
+        <div><p:outputLabel for="status" value="Status *"/><p:selectOneMenu id="status" value="#{objectionBean.status}" disabled="#{!objectionBean.workable}"><f:selectItems value="#{objectionBean.statuses}" var="t" itemLabel="#{t.displayValue}" itemValue="#{t.code}"/></p:selectOneMenu></div>
+        <div><p:outputLabel for="lodged" value="Lodged *"/><p:datePicker id="lodged" value="#{objectionBean.lodged}" pattern="dd/MM/yyyy" timeZone="#{labels.timeZone}" showIcon="true" showOnFocus="false" disabled="#{!objectionBean.workable}" converterMessage="The date must look like 31/12/2026."/></div>
+      </div>
+      <div class="fields wide"><div><p:outputLabel for="description" value="What the objection is about"/><h:inputTextarea id="description" value="#{objectionBean.description}" rows="4" disabled="#{!objectionBean.workable}"/></div></div>
+      <h2>Outcome</h2>
+      <div class="fields">
+        <div><p:outputLabel for="resolved" value="Resolved"/><p:datePicker id="resolved" value="#{objectionBean.resolved}" pattern="dd/MM/yyyy" timeZone="#{labels.timeZone}" showIcon="true" showOnFocus="false" disabled="#{!objectionBean.workable}" converterMessage="The date must look like 31/12/2026."/></div>
+        <div><p:outputLabel for="authority" value="Decided by"/><p:selectOneMenu id="authority" value="#{objectionBean.authority}" disabled="#{!objectionBean.workable}"><f:selectItem itemLabel="None" itemValue=""/><f:selectItems value="#{objectionBean.authorities}" var="t" itemLabel="#{t.displayValue}" itemValue="#{t.code}"/></p:selectOneMenu></div>
+      </div>
+      <div class="fields wide"><div><p:outputLabel for="resolution" value="Resolution"/><h:inputTextarea id="resolution" value="#{objectionBean.resolution}" rows="4" disabled="#{!objectionBean.workable}"/></div></div>
+      <h2>Properties</h2>
+      <h:outputText value="The job has no properties that are in the system." rendered="#{empty objectionBean.propertyItems}"/>
+      <h:selectManyCheckbox id="properties" value="#{objectionBean.properties}" layout="pageDirection" styleClass="ticks" disabled="#{!objectionBean.workable}" rendered="#{!empty objectionBean.propertyItems}"><f:selectItems value="#{objectionBean.propertyItems}"/></h:selectManyCheckbox>
+      <h2>Documents</h2>
+      <h:outputText value="The job has no documents. Add them on the job first, then tick them here." rendered="#{empty objectionBean.documentItems}"/>
+      <h:selectManyCheckbox id="documents" value="#{objectionBean.documents}" layout="pageDirection" styleClass="ticks" disabled="#{!objectionBean.workable}" rendered="#{!empty objectionBean.documentItems}"><f:selectItems value="#{objectionBean.documentItems}"/></h:selectManyCheckbox>
+      <div class="actions">
+        <p:commandButton id="save" value="#{objectionBean.id == null ? 'Save, then add objectors' : 'Save'}" action="#{objectionBean.save}" ajax="false" rendered="#{objectionBean.workable}"/>
+        <p:linkButton id="another" outcome="/objection" value="Record another objection" styleClass="ui-button-secondary" rendered="#{objectionBean.workable and objectionBean.id != null}"><f:param name="task" value="#{objectionBean.task}"/></p:linkButton>
+        <h:link value="All objections" outcome="/objection-list"><f:param name="task" value="#{objectionBean.task}"/></h:link>
+      </div>
+    </h:form>
+    <ui:fragment rendered="#{objectionBean.id != null}">
+    <h2>Objectors</h2>
+    <h:form id="objectors">
+      <p:dataTable id="list" value="#{objectionBean.objectors}" var="r" emptyMessage="Nobody recorded yet." size="small">
+        <p:column headerText="Person">#{labels.person(r)}</p:column>
+        <p:column headerText="Address">#{r.address.description}</p:column>
+        <p:column headerText="Phone">#{r.phone}</p:column>
+        <p:column headerText="" rendered="#{objectionBean.workable}"><p:commandButton value="Remove" rendered="#{true}" action="#{objectionBean.removeObjector(r.id)}" ajax="false" immediate="true" styleClass="ui-button-secondary" onclick="if (!confirm('Take this person off the objection?')) return false;"/></p:column>
+      </p:dataTable>
+      <ui:fragment rendered="#{objectionBean.workable}">
+        <ui:include src="/WEB-INF/person.xhtml"><ui:param name="bean" value="#{objectionBean}"/></ui:include>
+        <div class="actions"><p:commandButton id="add" value="Add this person" action="#{objectionBean.addObjector}" ajax="false" styleClass="ui-button-secondary"/></div>
+      </ui:fragment>
+    </h:form>
+    <h2>Timeline</h2>
+    <h:form id="timeline">
+      <p:dataTable id="list" value="#{objectionBean.comments}" var="r" emptyMessage="Nothing recorded yet." size="small">
+        <p:column headerText="When"><h:outputText value="#{r.commentDate}"><f:convertDateTime pattern="d MMM yyyy, HH:mm" timeZone="#{labels.timeZone}"/></h:outputText></p:column>
+        <p:column headerText="Who">#{r.commentBy}</p:column>
+        <p:column headerText="What"><h:outputText value="#{r.comment}" styleClass="lines"/></p:column>
+        <p:column headerText="" rendered="#{objectionBean.workable}">
+          <p:commandButton value="Change" rendered="#{objectionBean.isChangeable(r)}" action="#{objectionBean.editComment(r)}" ajax="false" immediate="true" styleClass="ui-button-secondary"/>
+          <p:commandButton value="Delete" rendered="#{objectionBean.isChangeable(r)}" action="#{objectionBean.removeComment(r.id)}" ajax="false" immediate="true" styleClass="ui-button-secondary" onclick="if (!confirm('Delete this entry?')) return false;"/>
+        </p:column>
+      </p:dataTable>
+      <ui:fragment rendered="#{objectionBean.workable}">
+        <div class="fields wide"><div><p:outputLabel for="comment" value="#{objectionBean.commentId == null ? 'Add an event or comment' : 'Change the entry'}"/><h:inputTextarea id="comment" value="#{objectionBean.comment}" rows="3"/></div></div>
+        <div class="actions"><p:commandButton id="save" value="#{objectionBean.commentId == null ? 'Add to the timeline' : 'Save the change'}" action="#{objectionBean.saveComment}" ajax="false" styleClass="ui-button-secondary"/></div>
+      </ui:fragment>
+    </h:form>
+    </ui:fragment>
+  </ui:define>
+</ui:composition>
