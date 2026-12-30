@@ -150,6 +150,10 @@ try:
     check('an objection is recorded, with its property and document', work.url.endswith(page.split('?')[1]) and one("status_code || nr || lodged_date::date", 'objection', f"id = '{obj}'") == 'lodgedOBJ 12026-12-10'
           and one('count(*)', 'objection_property', f"objection_id = '{obj}'") + one('count(*)', 'objection_uses_source', f"objection_id = '{obj}'") == '11', work.url)
     check('typed text is shown as text', '<i>too high' not in work.raw)
+    blank = Inputs(Browser().login('zw_work').get(f'/objection.xhtml?task={objections}').raw).values
+    check('the next one starts empty, with only the status filled in', not any(blank[f'objection:{f}'] for f in ('nr', 'lodged_input', 'description', 'resolved_input', 'resolution')) and blank['objection:status_input'] == 'lodged', blank)
+    check('and can be started from the one just saved, or above the list', 'objection:another' in work.raw and (lambda r: 0 < r.find('objections:add') < r.find('objections:list'))(work.get(olist).raw))
+    work.get(page)
     check('the job shows "1 Objection", as in SOLA', '1 Objection' in work.get(path).text)
     work.get(page).submit(page, 'objectors', 'add', name=MARK + ' objector', address='3 Test Street')
     who = one('party_id', 'objection_party', f"objection_id = '{obj}'")

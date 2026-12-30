@@ -29,5 +29,10 @@ dl > span { display: contents; }
 .ticks label { margin-left: .4rem; }
 .lines { white-space: pre-line; }
 .fields textarea { font: inherit; padding: .4rem; }
-td .ui-button + .ui-button, td a + .ui-button { margin-left: .5rem; }
+td .ui-button { margin: .15rem .5rem .15rem 0; }
+td a + .ui-button { margin-left: .5rem; }
+.ui-linkbutton, .ui-linkbutton a { text-decoration: none; }
+/* In a narrow window a table with many columns scrolls sideways instead of squashing them */
+.ui-datatable-tablewrapper { overflow-x: auto; }
+.ui-datatable-tablewrapper > table:has(th:nth-child(7)) { min-width: 44rem; }
 .add, .ui-datatable + .fields { margin: .8rem 0; }

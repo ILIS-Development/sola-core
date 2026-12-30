@@ -7,8 +7,9 @@
     <p:outputPanel id="readOnly" rendered="#{!objectionListBean.workable}">This task cannot be changed now. To work on it, it has to be started on a lodged job, and you need the role for it.</p:outputPanel>
     <h:form id="objections">
       <p:messages id="messages"/>
+      <p:outputPanel styleClass="actions" rendered="#{objectionListBean.workable}"><p:linkButton id="add" outcome="/objection" value="Record an objection"><f:param name="task" value="#{objectionListBean.task}"/></p:linkButton></p:outputPanel>
       <p><h:outputText id="unsettled" value="#{objectionListBean.unsettled} of #{objectionListBean.objections.size()} not settled yet." rendered="#{!empty objectionListBean.objections}"/></p>
-      <p:dataTable id="list" value="#{objectionListBean.objections}" var="r" emptyMessage="No objections." size="small" paginator="true" rows="50" paginatorAlwaysVisible="false">
+      <p:dataTable id="list" value="#{objectionListBean.objections}" var="r" emptyMessage="No objections recorded yet." size="small" paginator="true" rows="50" paginatorAlwaysVisible="false">
         <p:column headerText="Reference"><h:link outcome="/objection" value="#{empty r.nr ? 'No reference' : r.nr}"><f:param name="task" value="#{objectionListBean.task}"/><f:param name="id" value="#{r.id}"/></h:link></p:column>
         <p:column headerText="Status">#{labels.objectionStatus(r.statusCode)}</p:column>
         <p:column headerText="Lodged"><h:outputText value="#{r.lodgedDate}"><f:convertDateTime pattern="d MMM yyyy" timeZone="#{labels.timeZone}"/></h:outputText></p:column>
@@ -17,7 +18,6 @@
         <p:column headerText="Resolved"><h:outputText value="#{r.resolutionDate}"><f:convertDateTime pattern="d MMM yyyy" timeZone="#{labels.timeZone}"/></h:outputText></p:column>
         <p:column headerText="" rendered="#{objectionListBean.workable}"><p:commandButton value="Delete" rendered="#{true}" action="#{objectionListBean.remove(r.id)}" ajax="false" immediate="true" styleClass="ui-button-secondary" onclick="if (!confirm('Delete this objection and its timeline?')) return false;"/></p:column>
       </p:dataTable>
-      <p><h:link id="add" outcome="/objection" value="Record an objection" rendered="#{objectionListBean.workable}"><f:param name="task" value="#{objectionListBean.task}"/></h:link></p>
     </h:form>
   </ui:define>
 </ui:composition>

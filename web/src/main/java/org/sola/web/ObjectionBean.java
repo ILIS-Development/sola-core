@@ -39,7 +39,7 @@ public class ObjectionBean extends TaskPage {
     private List<ObjectionComment> comments = List.of();
     private String nr;
     private String status = "lodged";
-    private Date lodged = new Date();
+    private Date lodged;
     private String description;
     private Date resolved;
     private String resolution;
