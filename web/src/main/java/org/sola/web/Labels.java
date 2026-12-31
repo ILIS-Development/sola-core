@@ -38,6 +38,8 @@ public class Labels implements Serializable {
     private final Map<String, String> document = new HashMap<>();
     private final Map<String, String> relationship = new HashMap<>();
     private final Map<String, String> objectionStatus = new HashMap<>();
+    private final Map<String, String> means = new HashMap<>();
+    private final Map<String, String> proof = new HashMap<>();
 
     @PostConstruct
     void load() {
@@ -47,6 +49,8 @@ public class Labels implements Serializable {
         fill(document, sources.getSourceTypes(LANGUAGE));
         fill(relationship, workflow.getNotifyRelationshipTypes(LANGUAGE));
         fill(objectionStatus, workflow.getObjectionStatuses(LANGUAGE));
+        fill(means, workflow.getNoticeMeans(LANGUAGE));
+        fill(proof, workflow.getNoticeProofs(LANGUAGE));
     }
 
     private static void fill(Map<String, String> labels, List<? extends AbstractCodeEntity> codes) {
@@ -80,6 +84,18 @@ public class Labels implements Serializable {
 
     public String objectionStatus(String code) {
         return objectionStatus.getOrDefault(code, code);
+    }
+
+    public String means(String code) {
+        return means.getOrDefault(code, code);
+    }
+
+    public String proof(String code) {
+        return code == null ? "" : proof.getOrDefault(code, code);
+    }
+
+    public String result(String code) {
+        return AttemptForm.RESULTS.getOrDefault(code, code);
     }
 
     /** A person's name. Someone the user is not cleared to see at all is not loaded. */

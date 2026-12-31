@@ -4,10 +4,13 @@ import jakarta.annotation.security.RolesAllowed;
 import jakarta.ejb.EJB;
 import jakarta.ejb.Stateless;
 import jakarta.persistence.OptimisticLockException;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -31,12 +34,17 @@ import org.sola.services.ejb.application.repository.entities.Application;
 import org.sola.services.ejb.application.repository.entities.ApplicationStatusType;
 import org.sola.services.ejb.application.repository.entities.Authority;
 import org.sola.services.ejb.application.repository.entities.Notify;
+import org.sola.services.ejb.application.repository.entities.NotifyAttempt;
+import org.sola.services.ejb.application.repository.entities.NotifyMethod;
+import org.sola.services.ejb.application.repository.entities.NotifyProof;
 import org.sola.services.ejb.application.repository.entities.NotifyProperty;
 import org.sola.services.ejb.application.repository.entities.NotifyRelationshipType;
 import org.sola.services.ejb.application.repository.entities.NotifyUsesSource;
 import org.sola.services.ejb.application.repository.entities.Objection;
 import org.sola.services.ejb.application.repository.entities.ObjectionComment;
 import org.sola.services.ejb.application.repository.entities.ObjectionParty;
+import org.sola.services.ejb.application.repository.entities.ObjectionPeriod;
+import org.sola.services.ejb.application.repository.entities.ObjectionPeriodType;
 import org.sola.services.ejb.application.repository.entities.ObjectionProperty;
 import org.sola.services.ejb.application.repository.entities.ObjectionStatus;
 import org.sola.services.ejb.application.repository.entities.ObjectionUsesSource;
@@ -372,6 +380,8 @@ public class WorkflowEJB extends AbstractEJB implements WorkflowEJBLocal {
     public void removeNotify(String taskId, String notifyId) {
         workableJob(taskId, NOTIFY);
         Notify notify = found(getPersonToNotify(taskId, notifyId));
+        List<NotifyAttempt> attempts = getRepository().getEntityList(NotifyAttempt.class, where("notify_id", notifyId));
+        require(attempts == null || attempts.isEmpty(), ClientMessage.CHECK_NOTICE_RECORDED);
         notify.setParty(null);
         notify.setPropertyList(null);
         notify.setSourceList(null);
@@ -382,6 +392,188 @@ public class WorkflowEJB extends AbstractEJB implements WorkflowEJBLocal {
     @Override
     public List<NotifyRelationshipType> getNotifyRelationshipTypes(String languageCode) {
         return getRepository().getCodeList(NotifyRelationshipType.class, languageCode);
+    }
+
+    // Serving the notices
+
+    @Override
+    @RolesAllowed(RolesConstants.APPLICATION_VIEW_APPS)
+    public Map<String, List<NotifyAttempt>> getAttempts(String taskId, List<String> notifyIds) {
+        if (notifyIds.isEmpty() || getJobOfTask(taskId, NOTIFY) == null) {
+            return Map.of();
+        }
+        Map<String, Object> params = peopleParams(taskId, null);
+        params.put(CommonSqlProvider.PARAM_WHERE_PART, WorkflowSqlProvider.whereAttempts(notifyIds.size()));
+        params.put(CommonSqlProvider.PARAM_ORDER_BY_PART, "served_date, change_time");
+        for (int i = 0; i < notifyIds.size(); i++) {
+            params.put(WorkflowSqlProvider.PERSON + i, notifyIds.get(i));
+        }
+        List<NotifyAttempt> attempts = getRepository().getEntityList(NotifyAttempt.class, params);
+        params.put(CommonSqlProvider.PARAM_QUERY, WorkflowSqlProvider.SELECT_PROTECTED_PEOPLE);
+        List<String> hidden = getRepository().getScalarList(String.class, params);
+        Map<String, List<NotifyAttempt>> byPerson = new LinkedHashMap<>();
+        for (NotifyAttempt attempt : attempts == null ? List.<NotifyAttempt>of() : attempts) {
+            if (hidden != null && hidden.contains(attempt.getNotifyId())) {
+                // These could tell who the person is
+                attempt.setAddressUsed(null);
+                attempt.setServedBy(null);
+                attempt.setNotes(null);
+            }
+            byPerson.computeIfAbsent(attempt.getNotifyId(), id -> new ArrayList<>()).add(attempt);
+        }
+        return byPerson;
+    }
+
+    @Override
+    @RolesAllowed(RolesConstants.APPLICATION_VIEW_APPS)
+    public int countPeopleServed(String taskId) {
+        if (getJobOfTask(taskId, NOTIFY) == null) {
+            return 0;
+        }
+        Map<String, Object> params = peopleParams(taskId, null);
+        params.put(CommonSqlProvider.PARAM_QUERY, WorkflowSqlProvider.COUNT_SERVED);
+        return getRepository().getScalar(Integer.class, params);
+    }
+
+    @Override
+    @RolesAllowed(RolesConstants.SERVICE_START_NOTIFY)
+    public int recordAttempts(String taskId, Set<String> notifyIds, ContactKind contact, AttemptDetails details) {
+        Application job = workableJob(taskId, NOTIFY);
+        require(!notifyIds.isEmpty(), ClientMessage.CHECK_NOTICE_PEOPLE);
+        checkAttempt(details);
+        int without = 0;
+        for (String notifyId : notifyIds) {
+            Notify notify = found(getPersonToNotify(taskId, notifyId));
+            String address = details.addressUsed();
+            if (contact == ContactKind.NONE) {
+                address = null;
+            } else if (contact != null) {
+                address = isProtected(notify) ? null : contact.of(notify.getParty());
+                without += StringUtility.isEmpty(address) ? 1 : 0;
+            }
+            NotifyAttempt attempt = new NotifyAttempt();
+            attempt.setId(generateId());
+            attempt.setNotifyId(notifyId);
+            fill(attempt, details, address, job);
+            getRepository().saveEntity(attempt);
+        }
+        return without;
+    }
+
+    @Override
+    @RolesAllowed(RolesConstants.SERVICE_START_NOTIFY)
+    public void changeAttempt(String taskId, String notifyId, AttemptDetails details) {
+        Application job = workableJob(taskId, NOTIFY);
+        checkAttempt(details);
+        NotifyAttempt attempt = current(attempt(taskId, notifyId, details.id()), details.rowVersion());
+        fill(attempt, details, details.addressUsed(), job);
+        getRepository().saveEntity(attempt);
+    }
+
+    @Override
+    @RolesAllowed(RolesConstants.SERVICE_START_NOTIFY)
+    public void removeAttempt(String taskId, String notifyId, String attemptId) {
+        workableJob(taskId, NOTIFY);
+        delete(attempt(taskId, notifyId, attemptId));
+    }
+
+    /** An attempt the user may change: not one about a protected person, as they are not shown all of it. */
+    private NotifyAttempt attempt(String taskId, String notifyId, String attemptId) {
+        Notify notify = found(getPersonToNotify(taskId, notifyId));
+        NotifyAttempt attempt = attemptId == null || isProtected(notify) ? null : getRepository().getEntity(NotifyAttempt.class, attemptId);
+        return found(attempt != null && notifyId.equals(attempt.getNotifyId()) ? attempt : null);
+    }
+
+    private static boolean isProtected(Notify notify) {
+        return notify.getParty() == null || notify.getParty().isRedacted();
+    }
+
+    private static void checkAttempt(AttemptDetails details) {
+        require(!StringUtility.isEmpty(details.methodCode()), ClientMessage.CHECK_NOTICE_MEANS);
+        require(details.servedDate() != null, ClientMessage.CHECK_NOTICE_DATE);
+        Date tomorrow = Date.from(ZonedDateTime.now(ZoneId.systemDefault()).toLocalDate().plusDays(1).atStartOfDay(ZoneId.systemDefault()).toInstant());
+        require(details.servedDate().before(tomorrow), ClientMessage.CHECK_NOTICE_FUTURE);
+    }
+
+    private static void fill(NotifyAttempt attempt, AttemptDetails details, String address, Application job) {
+        attempt.setMethodCode(details.methodCode());
+        attempt.setServedDate(details.servedDate());
+        attempt.setAddressUsed(address);
+        attempt.setServedBy(details.servedBy());
+        attempt.setResultCode(details.resultCode());
+        attempt.setProofCode(details.proofCode());
+        attempt.setNotes(details.notes());
+        // A document the user was not offered is neither added nor, if it was there already, lost
+        Set<String> offered = offeredDocuments(job, null);
+        if (details.documentId() == null ? offered.contains(attempt.getSourceId()) : offered.contains(details.documentId())) {
+            attempt.setSourceId(details.documentId());
+        }
+    }
+
+    @Override
+    public List<NotifyMethod> getNoticeMeans(String languageCode) {
+        return getRepository().getCodeList(NotifyMethod.class, languageCode);
+    }
+
+    @Override
+    public List<NotifyProof> getNoticeProofs(String languageCode) {
+        return getRepository().getCodeList(NotifyProof.class, languageCode);
+    }
+
+    @Override
+    public List<ObjectionPeriodType> getObjectionPeriodTypes(String languageCode) {
+        return getRepository().getCodeList(ObjectionPeriodType.class, languageCode);
+    }
+
+    // The objection period, shared by the notification and objection tasks of a job
+
+    @Override
+    @RolesAllowed(RolesConstants.APPLICATION_VIEW_APPS)
+    public ObjectionPeriod getObjectionPeriod(String taskId, String taskType) {
+        Application job = getJobOfTask(taskId, taskType);
+        return job == null ? null : getRepository().getEntity(ObjectionPeriod.class, job.getId());
+    }
+
+    @Override
+    @RolesAllowed({RolesConstants.SERVICE_START_NOTIFY, RolesConstants.SERVICE_START_OBJECTIONS})
+    public ObjectionPeriod saveObjectionPeriod(String taskId, String taskType, PeriodDetails details) {
+        Application job = workableJob(taskId, taskType);
+        ObjectionPeriod period = getRepository().getEntity(ObjectionPeriod.class, job.getId());
+        if (period != null) {
+            current(period, details.rowVersion());
+        }
+        if (details.typeCode() == null && details.startDate() == null && details.length() == null && details.closingDate() == null) {
+            if (period != null) {
+                delete(period);
+            }
+            return null;
+        }
+        Integer length = details.length();
+        String unit = details.unit();
+        if (length == null && details.closingDate() == null && details.typeCode() != null) {
+            // The usual period of the process
+            ObjectionPeriodType type = found(getRepository().getCode(ObjectionPeriodType.class, details.typeCode(), null));
+            length = type.getPeriodLength();
+            unit = type.getLengthUnit();
+        }
+        require(length == null ? details.closingDate() != null : details.startDate() != null, ClientMessage.CHECK_PERIOD_NEEDED);
+        require(length == null || length >= 1 && length <= 3650, ClientMessage.CHECK_PERIOD_LENGTH);
+        Date closing = details.closingDate();
+        if (length != null) {
+            ZonedDateTime start = details.startDate().toInstant().atZone(ZoneId.systemDefault());
+            closing = Date.from((ObjectionPeriod.MONTH.equals(unit) ? start.plusMonths(length) : start.plusDays(length)).toInstant());
+        }
+        require(details.startDate() == null || !closing.before(details.startDate()), ClientMessage.CHECK_PERIOD_DATES);
+        if (period == null) {
+            period = new ObjectionPeriod();
+            period.setApplicationId(job.getId());
+        }
+        period.setTypeCode(details.typeCode());
+        period.setStartDate(details.startDate());
+        period.setPeriodLength(length);
+        period.setLengthUnit(unit == null ? ObjectionPeriod.DAY : unit);
+        period.setClosingDate(closing);
+        return getRepository().saveEntity(period);
     }
 
     // Objections
@@ -419,6 +611,12 @@ public class WorkflowEJB extends AbstractEJB implements WorkflowEJBLocal {
         objection.setResolutionDate(details.resolutionDate());
         objection.setResolution(details.resolution());
         objection.setAuthorityCode(details.authorityCode());
+        ObjectionPeriod period = getRepository().getEntity(ObjectionPeriod.class, job.getId());
+        if (period != null && period.isLate(details.lodgedDate())) {
+            require(details.lateDecision() == null || !StringUtility.isEmpty(details.lateReason()), ClientMessage.CHECK_LATE_REASON);
+            objection.setLateDecision(details.lateDecision());
+            objection.setLateReason(details.lateReason());
+        }
         clearLists(objection);
         touch(objection);
         String id = getRepository().saveEntity(objection).getId();

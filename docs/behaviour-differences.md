@@ -28,6 +28,21 @@ job's own tasks are chosen as in the table: state land for State Land, other pro
 ## Written differently, expected to have the same effect (to confirm by test)
 `getService` (Registry also accepts an empty id) and `getAgents`.
 
+## New in sola-core, for both applications
+Neither application had these. All generic: the choices, lengths and time zone are set by each implementation on screen.
+
+| Subject | What it does | Where |
+|---|---|---|
+| Serving notices | Each attempt at serving a notice on a person or company is recorded: date, means, address or number, by whom, result, proof, document. For one person or several at once. It records service; it does not send anything | `db/04-serving-notices.sql`, `test/notices.py` |
+| Objection period | Set on a job, from the usual period of the process chosen (days or months) or by hand. Late objections are saved with a warning, then accepted or declined with a reason | The same |
+| Code lists | Means of service, proof of service and objection periods by process, edited on screen with Web Admin's role `ManageRefdata`. Ordinary SOLA code list tables. Not kept in memory, so changes count at once | `CodeListEJB` |
+| Time zone | Setting `time-zone`, on screen with Web Admin's role `ManageSettings`. SOLA itself follows the clock of the server | `LocalTimeEJB` |
+
+These screens are here because the released Web Admin checks the old password hashes, which sola-core wipes at a user's first login (read from the code, not tried).
+
+Two weaknesses in SOLA's shared code, seen here and avoided for the new lists only: a code list kept in memory is cleared just before a change is saved, so a page
+opened at that moment can bring the old list back; and after a list is read in one language, a later request for the text in all languages gives that one language.
+
 Document storage (`digitalarchive`) was compared 2026-12-27: no difference between the two applications.
 
 Not compared yet: search, admin and system components, and business rules with the same name.

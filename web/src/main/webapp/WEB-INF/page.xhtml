@@ -8,6 +8,8 @@
   <h:body>
     <header>
       <h:link outcome="/jobs" value="SOLA" styleClass="name"/>
+      <h:link id="codeLists" outcome="/code-lists" value="Code lists" rendered="#{request.isUserInRole('ManageRefdata')}"/>
+      <h:link id="systemSettings" outcome="/settings" value="Settings" rendered="#{request.isUserInRole('ManageSettings')}"/>
       <span id="who">#{request.remoteUser}</span>
       <h:form id="session"><p:commandButton id="logout" value="Log out" action="#{loginBean.logout}" ajax="false"/></h:form>
     </header>

@@ -1,0 +1,13 @@
+<ui:composition xmlns:ui="jakarta.faces.facelets" xmlns:h="jakarta.faces.html" xmlns:f="jakarta.faces.core" xmlns:p="primefaces">
+  <div class="fields">
+    <div><p:outputLabel for="means" value="Means of service *"/><p:selectOneMenu id="means" value="#{bean.attempt.method}"><f:selectItem itemLabel="Choose..." itemValue=""/><f:selectItems value="#{bean.attempt.means}"/></p:selectOneMenu></div>
+    <div><p:outputLabel for="date" value="Date served or sent *"/><p:datePicker id="date" value="#{bean.attempt.date}" pattern="dd/MM/yyyy" timeZone="#{labels.timeZone}" showIcon="true" showOnFocus="false" converterMessage="The date must look like 31/12/2026."/></div>
+    <div><p:outputLabel for="result" value="Result *"/><p:selectOneMenu id="result" value="#{bean.attempt.result}"><f:selectItems value="#{bean.attempt.results}"/></p:selectOneMenu></div>
+    <ui:fragment rendered="#{!bean.attempt.several}"><div><p:outputLabel for="address" value="Address or number used"/><p:inputText id="address" value="#{bean.attempt.address}" maxlength="255"/></div></ui:fragment>
+    <ui:fragment rendered="#{bean.attempt.several}"><div><p:outputLabel for="contact" value="Address or number used, from each record *"/><p:selectOneMenu id="contact" value="#{bean.attempt.contact}"><f:selectItem itemLabel="Choose..." itemValue="#{null}"/><f:selectItems value="#{bean.attempt.contacts}" var="c" itemLabel="#{c.label}" itemValue="#{c}"/></p:selectOneMenu></div></ui:fragment>
+    <div><p:outputLabel for="servedBy" value="Served or sent by"/><p:inputText id="servedBy" value="#{bean.attempt.servedBy}" maxlength="255"/></div>
+    <div><p:outputLabel for="proof" value="Proof"/><p:selectOneMenu id="proof" value="#{bean.attempt.proof}"><f:selectItem itemLabel="None" itemValue=""/><f:selectItems value="#{bean.attempt.proofs}"/></p:selectOneMenu></div>
+    <div><p:outputLabel for="document" value="Document that proves it (add it on the job first)"/><p:selectOneMenu id="document" value="#{bean.attempt.document}"><f:selectItem itemLabel="None" itemValue=""/><f:selectItems value="#{bean.attempt.documents}"/></p:selectOneMenu></div>
+  </div>
+  <div class="fields wide"><div><p:outputLabel for="notes" value="Notes"/><h:inputTextarea id="notes" value="#{bean.attempt.notes}" rows="2"/></div></div>
+</ui:composition>

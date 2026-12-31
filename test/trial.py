@@ -1,19 +1,33 @@
-"""Shared by the tests of a running trial: a small browser, SQL and throwaway users (names start with zt_, zj_, zd_ or zw_, so that the tests can run at once)."""
+"""Shared by the tests of a running trial: a small browser, SQL and throwaway users (names start with zt_, zj_, zd_, zw_ or zn_, so that the tests can run at once)."""
 import hashlib, http.cookiejar, re, html.parser, secrets, shlex, subprocess, sys, urllib.error, urllib.parse, urllib.request
 from html import unescape
 
 BASE, PSQL = sys.argv[1].rstrip('/'), shlex.split(sys.argv[2])
 PW = secrets.token_urlsafe(12)
 OLD = hashlib.sha256(PW.encode()).hexdigest()
-PREFIX = {'create_job.py': 'zj', 'documents.py': 'zd', 'workflow.py': 'zw'}.get(sys.argv[0].split('/')[-1], 'zt')
+PREFIX = {'create_job.py': 'zj', 'documents.py': 'zd', 'workflow.py': 'zw', 'notices.py': 'zn'}.get(sys.argv[0].split('/')[-1], 'zt')
 results = []
 
 
+psql = None
+
+
 def sql(text):
-    r = subprocess.run(PSQL + ['-qAt', '-v', 'ON_ERROR_STOP=1'], input=text, capture_output=True, text=True)
-    if r.returncode:
-        raise SystemExit('SQL failed: ' + r.stderr)
-    return r.stdout.strip()
+    """Uses one psql for the whole test, as starting it anew for each question took most of the time."""
+    global psql
+    if psql is None:
+        psql = subprocess.Popen(PSQL + ['-qAt', '-v', 'ON_ERROR_STOP=1'], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+        # The same time zone as the application, or "today" differs for part of the day
+        psql.stdin.write("SELECT set_config('TimeZone', vl, false) FROM system.setting WHERE name = 'time-zone' AND active \\g /dev/null\n")
+    end, lines = 'end ' + secrets.token_hex(8), []
+    psql.stdin.write(text.rstrip().rstrip(';') + f';\n\\echo {end}\n')
+    psql.stdin.flush()
+    for line in psql.stdout:
+        if line.rstrip('\n') == end:
+            return ''.join(lines).strip()
+        lines.append(line)
+    psql = None  # it stops at an error; a next question, such as cleaning up, gets a new one
+    raise SystemExit('SQL failed: ' + ''.join(lines))
 
 
 def check(name, ok, detail=''):

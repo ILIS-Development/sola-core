@@ -1,5 +1,8 @@
 package org.sola.services.ejb.application.repository;
 
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
+
 /** Finds the properties of a job and the people with rights over them. */
 public final class WorkflowSqlProvider {
 
@@ -74,6 +77,24 @@ public final class WorkflowSqlProvider {
     /** By name, with protected people first, so that their place in the list says nothing about their name. */
     public static final String ORDER_PEOPLE = "(SELECT CASE WHEN p.classification_code IS NULL AND p.redact_code IS NULL "
             + "THEN lower(concat_ws(' ', p.name, p.last_name)) ELSE '' END FROM party.party p WHERE p.id = party_id), id";
+
+    public static final String PERSON = "person";
+
+    private static final String VISIBLE = "n.service_id = #{taskId} AND system.has_security_clearance(#{username}, n.classification_code)";
+
+    /** The attempts for this many people of the task, given as person0, person1 and so on. */
+    public static String whereAttempts(int people) {
+        return "notify_id IN (SELECT n.id FROM application.notify n WHERE " + VISIBLE + " AND n.id IN ("
+                + IntStream.range(0, people).mapToObj(i -> "#{" + PERSON + i + "}").collect(Collectors.joining(", ")) + "))";
+    }
+
+    public static final String COUNT_SERVED = "SELECT count(*)::int FROM application.notify n WHERE " + VISIBLE
+            + " AND EXISTS (SELECT 1 FROM application.notify_attempt a WHERE a.notify_id = n.id AND a.result_code = 'served')";
+
+    /** The task's people whose details this user may not see. */
+    public static final String SELECT_PROTECTED_PEOPLE = "SELECT n.id FROM application.notify n JOIN party.party p ON p.id = n.party_id "
+            + "WHERE n.service_id = #{taskId} AND NOT (system.has_security_clearance(#{username}, p.classification_code) "
+            + "AND system.has_security_clearance(#{username}, p.redact_code))";
 
     private WorkflowSqlProvider() {
     }

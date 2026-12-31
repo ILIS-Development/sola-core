@@ -2,13 +2,20 @@ package org.sola.services.ejb.application.businesslogic;
 
 import jakarta.ejb.Local;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import org.sola.services.common.ejbs.AbstractEJBLocal;
 import org.sola.services.ejb.administrative.repository.entities.BaUnitBasic;
 import org.sola.services.ejb.application.repository.entities.Application;
 import org.sola.services.ejb.application.repository.entities.Authority;
 import org.sola.services.ejb.application.repository.entities.Notify;
+import org.sola.services.ejb.application.repository.entities.NotifyAttempt;
+import org.sola.services.ejb.application.repository.entities.NotifyMethod;
+import org.sola.services.ejb.application.repository.entities.NotifyProof;
 import org.sola.services.ejb.application.repository.entities.NotifyRelationshipType;
 import org.sola.services.ejb.application.repository.entities.Objection;
+import org.sola.services.ejb.application.repository.entities.ObjectionPeriod;
+import org.sola.services.ejb.application.repository.entities.ObjectionPeriodType;
 import org.sola.services.ejb.application.repository.entities.ObjectionStatus;
 import org.sola.services.ejb.party.repository.entities.Party;
 import org.sola.services.ejb.search.repository.entities.PartySearchResult;
@@ -46,7 +53,31 @@ public interface WorkflowEJBLocal extends AbstractEJBLocal {
 
     String saveNotify(String taskId, NotifyDetails details);
 
+    /** Refused if service of a notice is recorded for the person, so that the record of it is not lost with them. */
     void removeNotify(String taskId, String notifyId);
+
+    /** The attempts at serving a notice on these people, by the id of their notification, oldest first. */
+    Map<String, List<NotifyAttempt>> getAttempts(String taskId, List<String> notifyIds);
+
+    /** How many of the people have at least one attempt with the result "served". */
+    int countPeopleServed(String taskId);
+
+    /**
+     * Records the same new attempt for one or more people. With a kind of contact, the address or number is taken from each person's own record;
+     * returns for how many it was missing there.
+     */
+    int recordAttempts(String taskId, Set<String> notifyIds, ContactKind contact, AttemptDetails details);
+
+    void changeAttempt(String taskId, String notifyId, AttemptDetails details);
+
+    void removeAttempt(String taskId, String notifyId, String attemptId);
+
+    /** The job's objection period, or null if none is set. The task is a notification or objection task of the job. */
+    ObjectionPeriod getObjectionPeriod(String taskId, String taskType);
+
+    /** Sets, changes or (all empty) removes the period. With a length, the closing date is that long after the start date.
+     * With neither, the usual length of the process is used. */
+    ObjectionPeriod saveObjectionPeriod(String taskId, String taskType, PeriodDetails details);
 
     List<Objection> getObjections(String taskId);
 
@@ -71,6 +102,14 @@ public interface WorkflowEJBLocal extends AbstractEJBLocal {
     List<PartySearchResult> searchPeople(String name);
 
     List<NotifyRelationshipType> getNotifyRelationshipTypes(String languageCode);
+
+    /** All means of service, also those switched off, as older records can still have them. */
+    List<NotifyMethod> getNoticeMeans(String languageCode);
+
+    List<NotifyProof> getNoticeProofs(String languageCode);
+
+    /** The processes that allow objections, each with its usual period. */
+    List<ObjectionPeriodType> getObjectionPeriodTypes(String languageCode);
 
     List<ObjectionStatus> getObjectionStatuses(String languageCode);
 

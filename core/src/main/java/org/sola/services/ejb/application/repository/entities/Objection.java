@@ -72,6 +72,10 @@ public class Objection extends AbstractVersionedEntity {
     private String resolution;
     @Column(name = "authority_code")
     private String authorityCode;
+    @Column(name = "late_decision")
+    private String lateDecision;
+    @Column(name = "late_reason")
+    private String lateReason;
     @Column(name = AbstractReadOnlyEntity.CLASSIFICATION_CODE_COLUMN_NAME)
     private String classificationCode;
     @Column(name = AbstractReadOnlyEntity.REDACT_CODE_COLUMN_NAME)
@@ -216,5 +220,21 @@ public class Objection extends AbstractVersionedEntity {
 
     public void setPartyList(List<Party> partyList) {
         this.partyList = partyList;
+    }
+
+    public String getLateDecision() {
+        return lateDecision;
+    }
+
+    public void setLateDecision(String lateDecision) {
+        this.lateDecision = lateDecision;
+    }
+
+    public String getLateReason() {
+        return lateReason;
+    }
+
+    public void setLateReason(String lateReason) {
+        this.lateReason = lateReason;
     }
 }

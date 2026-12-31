@@ -8,16 +8,22 @@ import jakarta.faces.model.SelectItem;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.io.Serializable;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Date;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 import org.sola.services.ejb.administrative.repository.entities.BaUnitBasic;
 import org.sola.services.ejb.application.businesslogic.WorkflowEJBLocal;
 import org.sola.services.ejb.application.repository.entities.Application;
+import org.sola.services.ejb.application.repository.entities.ObjectionPeriod;
 import org.sola.services.ejb.source.repository.entities.Source;
 
 /** What the pages of a task share. They are opened as page.xhtml?task=(task), and with &amp;id= for one record of it. */
@@ -32,6 +38,7 @@ public abstract class TaskPage implements Serializable {
     private String jobId;
     private String jobNr;
     private boolean workable;
+    private PeriodForm period;
 
     TaskPage(String type) {
         this.type = type;
@@ -47,6 +54,7 @@ public abstract class TaskPage implements Serializable {
         jobId = job.getId();
         jobNr = job.getNr();
         workable = workflow.isWorkable(job, task);
+        period = new PeriodForm(workflow.getObjectionPeriod(task, type), workflow.getObjectionPeriodTypes(Labels.LANGUAGE));
         return job;
     }
 
@@ -72,8 +80,30 @@ public abstract class TaskPage implements Serializable {
     }
 
     static void tell(String text) {
+        tell(FacesMessage.SEVERITY_INFO, text);
+    }
+
+    static void tell(FacesMessage.Severity severity, String text) {
         external().getFlash().setKeepMessages(true);
-        FacesContext.getCurrentInstance().addMessage(null, new FacesMessage(FacesMessage.SEVERITY_INFO, text, null));
+        FacesContext.getCurrentInstance().addMessage(null, new FacesMessage(severity, text, null));
+    }
+
+    /** A date as the pages show it. */
+    static String day(Date date) {
+        return DateTimeFormatter.ofPattern("d MMM yyyy", Locale.ENGLISH).format(Instant.ofEpochMilli(date.getTime()).atZone(ZoneId.systemDefault()));
+    }
+
+    /** Saves the objection period and shows the page again. */
+    public String savePeriod() {
+        return attempt(() -> {
+            ObjectionPeriod saved = workflow.saveObjectionPeriod(task, type, period.details());
+            tell(saved == null ? "The job has no objection period now." : "Objections can be lodged up to and including " + day(saved.getClosingDate()) + ".");
+            return page(FacesContext.getCurrentInstance().getViewRoot().getViewId().replaceAll("^/|\\.xhtml$", ""));
+        });
+    }
+
+    public PeriodForm getPeriod() {
+        return period;
     }
 
     String page(String name) {

@@ -5,6 +5,8 @@
     <p><h:link id="back" outcome="/job" value="Job #{notifyListBean.jobNr}"><f:param name="id" value="#{notifyListBean.jobId}"/></h:link></p>
     <h1>People to notify</h1>
     <p:outputPanel id="readOnly" rendered="#{!notifyListBean.workable}">This task cannot be changed now. To work on it, it has to be started on a lodged job, and you need the role for it.</p:outputPanel>
+    <ui:include src="/WEB-INF/period.xhtml"><ui:param name="bean" value="#{notifyListBean}"/></ui:include>
+    <h2>People</h2>
     <h:form id="notify">
       <p:messages id="messages"/>
       <h:panelGroup layout="block" styleClass="actions" rendered="#{notifyListBean.workable}">
@@ -15,12 +17,15 @@
         <div><p:outputLabel for="name" value="Name"/><p:inputText id="name" value="#{notifyListBean.name}" maxlength="100"/></div>
         <p:commandButton id="filter" value="Show" action="#{notifyListBean.filter}" ajax="false" styleClass="ui-button-secondary"/>
         <h:outputText id="total" value="#{notifyListBean.total} in the list" rendered="#{notifyListBean.total gt 0}"/>
+        <h:outputText id="served" value="Served so far: #{notifyListBean.served}" rendered="#{notifyListBean.total gt 0}"/>
       </div>
       <p:dataTable id="people" value="#{notifyListBean.people}" var="r" emptyMessage="Nobody yet." size="small">
+        <p:column headerText="Tick" rendered="#{notifyListBean.workable}"><h:selectBooleanCheckbox id="tick" value="#{notifyListBean.ticks[r.id]}" title="Tick to record service"/></p:column>
         <p:column headerText="Person"><h:link outcome="/notify" value="#{labels.person(r.party)}"><f:param name="task" value="#{notifyListBean.task}"/><f:param name="id" value="#{r.id}"/></h:link></p:column>
         <p:column headerText="Relationship">#{labels.relationship(r.relationshipTypeCode)}</p:column>
         <p:column headerText="Address">#{r.party.address.description}</p:column>
         <p:column headerText="Properties">#{labels.properties(r.propertyList)}</p:column>
+        <p:column headerText="Service of notice">#{notifyListBean.service(r.id)}</p:column>
         <p:column headerText="Documents">#{r.sourceList == null ? 0 : r.sourceList.size()}</p:column>
         <p:column headerText="" rendered="#{notifyListBean.workable}"><p:commandButton value="Remove" rendered="#{true}" action="#{notifyListBean.remove(r.id)}" ajax="false" immediate="true" styleClass="ui-button-secondary" onclick="if (!confirm('Take this person off the list?')) return false;"/></p:column>
       </p:dataTable>
@@ -28,6 +33,12 @@
         <h:link id="previous" outcome="/notify-list" value="Previous 50" rendered="#{notifyListBean.from gt 0}"><f:param name="task" value="#{notifyListBean.task}"/><f:param name="name" value="#{notifyListBean.name}"/><f:param name="from" value="#{notifyListBean.previous}"/></h:link>
         <h:link id="next" outcome="/notify-list" value="Next 50" rendered="#{notifyListBean.next lt notifyListBean.total}"><f:param name="task" value="#{notifyListBean.task}"/><f:param name="name" value="#{notifyListBean.name}"/><f:param name="from" value="#{notifyListBean.next}"/></h:link>
       </div>
+      <ui:fragment rendered="#{notifyListBean.workable and !empty notifyListBean.people}">
+        <h2>Record service for the people ticked</h2>
+        <div class="actions"><p:commandButton id="tickAll" type="button" value="Tick everyone on this page" styleClass="ui-button-secondary" onclick="document.querySelectorAll('[id=&quot;notify:people&quot;] input[type=checkbox]').forEach(function(box) { box.checked = true; });"/></div>
+        <ui:include src="/WEB-INF/attempt.xhtml"><ui:param name="bean" value="#{notifyListBean}"/></ui:include>
+        <div class="actions"><p:commandButton id="record" value="Record service" action="#{notifyListBean.record}" ajax="false"/></div>
+      </ui:fragment>
     </h:form>
   </ui:define>
 </ui:composition>

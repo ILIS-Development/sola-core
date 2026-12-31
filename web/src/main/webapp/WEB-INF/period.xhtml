@@ -1,0 +1,17 @@
+<ui:composition xmlns:ui="jakarta.faces.facelets" xmlns:h="jakarta.faces.html" xmlns:f="jakarta.faces.core" xmlns:p="primefaces">
+  <h2>Objection period</h2>
+  <h:form id="period">
+    <p><h:outputText id="shown" value="#{bean.period.closing == null ? 'Not set.' : 'Objections can be lodged up to and including the closing date.'}"/></p>
+    <div class="fields">
+      <div><p:outputLabel for="process" value="Process"/><p:selectOneMenu id="process" value="#{bean.period.process}" disabled="#{!bean.workable}"><f:selectItem itemLabel="Not given" itemValue=""/><f:selectItems value="#{bean.period.processes}"/><p:ajax listener="#{bean.period.processChosen}" process="@this" update="length unit closing"/></p:selectOneMenu></div>
+      <div><p:outputLabel for="start" value="Start date"/><p:datePicker id="start" value="#{bean.period.start}" pattern="dd/MM/yyyy" timeZone="#{labels.timeZone}" showIcon="true" showOnFocus="false" converterMessage="The date must look like 31/12/2026." disabled="#{!bean.workable}"/></div>
+      <div><p:outputLabel for="length" value="Length"/><p:inputText id="length" value="#{bean.period.length}" maxlength="4" disabled="#{!bean.workable}" converterMessage="The length has to be a whole number."/></div>
+      <div><p:outputLabel for="unit" value="Days or months"/><p:selectOneMenu id="unit" value="#{bean.period.unit}" disabled="#{!bean.workable}"><f:selectItem itemLabel="Days" itemValue="day"/><f:selectItem itemLabel="Months" itemValue="month"/></p:selectOneMenu></div>
+      <div><p:outputLabel for="closing" value="Closing date"/><p:datePicker id="closing" value="#{bean.period.closing}" pattern="dd/MM/yyyy" timeZone="#{labels.timeZone}" showIcon="true" showOnFocus="false" converterMessage="The date must look like 31/12/2026." disabled="#{!bean.workable}"/></div>
+    </div>
+    <ui:fragment rendered="#{bean.workable}">
+      <p>Choosing a process fills in its usual length, if it has one; you can change it for this job. With a length, the closing date is worked out from the start date. Without one, fill in the closing date yourself.</p>
+      <div class="actions"><p:commandButton id="save" value="Save the period" action="#{bean.savePeriod}" ajax="false" styleClass="ui-button-secondary"/></div>
+    </ui:fragment>
+  </h:form>
+</ui:composition>
