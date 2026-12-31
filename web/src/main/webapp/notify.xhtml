@@ -42,8 +42,8 @@
         <p:column headerText="Proof">#{labels.proof(r.proofCode)} <h:outputText value="(#{notifyBean.proofDocument(r)})" rendered="#{r.sourceId != null}"/></p:column>
         <p:column headerText="Notes"><h:outputText value="#{r.notes}" styleClass="lines"/></p:column>
         <p:column headerText="" rendered="#{notifyBean.workable and !notifyBean.hidden}">
-          <p:commandButton value="Change" rendered="#{true}" action="#{notifyBean.editAttempt(r)}" ajax="false" immediate="true" styleClass="ui-button-secondary"><p:resetInput target="@form"/></p:commandButton>
-          <p:commandButton value="Delete" rendered="#{true}" action="#{notifyBean.removeAttempt(r.id)}" ajax="false" immediate="true" styleClass="ui-button-secondary" onclick="if (!confirm('Delete this entry? For another attempt, add a new one instead.')) return false;"/>
+          <p:commandButton value="Change" rendered="#{!r.waiting}" action="#{notifyBean.editAttempt(r)}" ajax="false" immediate="true" styleClass="ui-button-secondary"><p:resetInput target="@form"/></p:commandButton>
+          <p:commandButton value="Delete" rendered="#{true}" action="#{notifyBean.removeAttempt(r)}" ajax="false" immediate="true" styleClass="ui-button-secondary" onclick="if (!confirm('#{r.waiting ? 'Delete this entry? Its email is not sent then.' : 'Delete this entry? For another attempt, add a new one instead.'}')) return false;"/>
         </p:column>
       </p:dataTable>
       <ui:fragment rendered="#{notifyBean.workable}">

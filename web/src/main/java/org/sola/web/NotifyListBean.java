@@ -13,9 +13,13 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.sola.common.RolesConstants;
 import org.sola.common.SOLAException;
 import org.sola.common.messaging.ClientMessage;
+import org.sola.services.ejb.application.businesslogic.EmailDetails;
+import org.sola.services.ejb.application.businesslogic.EmailOutcome;
+import org.sola.services.ejb.application.businesslogic.NoticeText;
 import org.sola.services.ejb.application.repository.entities.Application;
 import org.sola.services.ejb.application.repository.entities.Notify;
 import org.sola.services.ejb.application.repository.entities.NotifyAttempt;
@@ -38,6 +42,10 @@ public class NotifyListBean extends TaskPage {
     private Map<String, List<NotifyAttempt>> attempts = Map.of();
     private Map<String, Boolean> ticks = new HashMap<>();
     private AttemptForm attempt;
+    private boolean emailOn;
+    private String subject;
+    private String message;
+    private String attachment;
 
     public NotifyListBean() {
         super(RolesConstants.SERVICE_START_NOTIFY);
@@ -50,6 +58,7 @@ public class NotifyListBean extends TaskPage {
             people = workflow.getPeopleToNotify(getTask(), name, from, PAGE);
             served = workflow.countPeopleServed(getTask());
             attempts = workflow.getAttempts(getTask(), people.stream().map(Notify::getId).toList());
+            emailOn = workflow.isEmailOn();
             attempt = new AttemptForm(true, workflow, documentItems(job, null, labels));
         }
     }
@@ -72,7 +81,7 @@ public class NotifyListBean extends TaskPage {
     /** Records the same service for everyone ticked on this page of the list. */
     public String record() {
         return attempt(() -> {
-            Set<String> ids = people.stream().map(Notify::getId).filter(id -> Boolean.TRUE.equals(ticks.get(id))).collect(Collectors.toSet());
+            Set<String> ids = ticked();
             if (!ids.isEmpty() && attempt.getContact() == null) {
                 throw new SOLAException(ClientMessage.CHECK_NOTICE_CONTACT);
             }
@@ -84,6 +93,65 @@ public class NotifyListBean extends TaskPage {
             }
             return filter() + (from == 0 ? "" : "&from=" + from);
         });
+    }
+
+    /** Sends an email to everyone ticked on this page of the list. */
+    public String send() {
+        return attempt(() -> {
+            EmailOutcome outcome = workflow.sendEmails(getTask(), ticked(), new EmailDetails(subject, message, attachment));
+            int queued = outcome.queued().size();
+            if (queued > 0) {
+                tell(queued == 1 ? "1 email will be sent shortly." : queued + " emails will be sent shortly.");
+            }
+            if (!outcome.withoutAddress().isEmpty()) {
+                tell(FacesMessage.SEVERITY_WARN, "No email for these people, as their record has no valid email address: " + names(outcome.withoutAddress()) + ".");
+            }
+            if (!outcome.alreadyWaiting().isEmpty()) {
+                tell(FacesMessage.SEVERITY_WARN, "No second email for these people, as one is still waiting to be sent: " + names(outcome.alreadyWaiting()) + ".");
+            }
+            return filter() + (from == 0 ? "" : "&from=" + from);
+        });
+    }
+
+    private Set<String> ticked() {
+        return people.stream().map(Notify::getId).filter(id -> Boolean.TRUE.equals(ticks.get(id))).collect(Collectors.toSet());
+    }
+
+    private String names(Set<String> ids) {
+        return people.stream().filter(person -> ids.contains(person.getId())).map(person -> labels.person(person.getParty())).collect(Collectors.joining(", "));
+    }
+
+    /** The fields an email can have, as they are typed. Here because a page would try to work them out. */
+    public String getFields() {
+        return Stream.of(NoticeText.NAME, NoticeText.JOB, NoticeText.CLOSING_DATE).map(field -> "#{" + field + "}").collect(Collectors.joining(", "));
+    }
+
+    public boolean isEmailOn() {
+        return emailOn;
+    }
+
+    public String getSubject() {
+        return subject;
+    }
+
+    public void setSubject(String subject) {
+        this.subject = subject;
+    }
+
+    public String getMessage() {
+        return message;
+    }
+
+    public void setMessage(String message) {
+        this.message = message;
+    }
+
+    public String getAttachment() {
+        return attachment;
+    }
+
+    public void setAttachment(String attachment) {
+        this.attachment = attachment;
     }
 
     /** The latest attempt for a person, in a few words. */

@@ -31,9 +31,27 @@ public class NotifyAttempt extends AbstractVersionedEntity {
     private String sourceId;
     @Column(name = "notes")
     private String notes;
+    @Column(name = "email_id")
+    private String emailId;
 
     /** The only result that counts as served here. The others are sent (not known yet), returned, refused and notFound. */
     public static final String SERVED = "served";
+    public static final String SENT = "sent";
+    /** An email the system has still to send. */
+    public static final String WAITING = "waiting";
+    public static final String NOT_SENT = "notSent";
+
+    public String getEmailId() {
+        return emailId;
+    }
+
+    public void setEmailId(String emailId) {
+        this.emailId = emailId;
+    }
+
+    public boolean isWaiting() {
+        return WAITING.equals(resultCode);
+    }
 
     public String getId() {
         return id;

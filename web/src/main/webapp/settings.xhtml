@@ -9,6 +9,31 @@
       <p>Dates, deadlines and the times of changes follow this. It is now <h:outputText id="now" value="#{settingsBean.now}"/>. Set it before the system is used: times recorded earlier are not converted.</p>
       <div class="fields"><div><p:outputLabel for="zone" value="Time zone"/><p:selectOneMenu id="zone" value="#{settingsBean.zone}" filter="true" filterMatchMode="contains"><f:selectItems value="#{settingsBean.zones}"/></p:selectOneMenu></div></div>
       <div class="actions"><p:commandButton id="save" value="Save" action="#{settingsBean.save}" ajax="false"/></div>
+      <h2>Email</h2>
+      <p>Emails waiting to be sent: <h:outputText id="waiting" value="#{settingsBean.waiting}"/>.</p>
+      <p:outputPanel id="problem" rendered="#{settingsBean.problem != null}">The mail server could not be reached the last time: #{settingsBean.problem}</p:outputPanel>
+      <div class="fields"><div><p:outputLabel for="emailOn" value="Send emails"/><p:selectOneMenu id="emailOn" value="#{settingsBean.emailOn}"><f:selectItem itemLabel="Yes" itemValue="true"/><f:selectItem itemLabel="No" itemValue="false"/></p:selectOneMenu></div></div>
+      <div class="actions"><p:commandButton id="saveEmail" value="Save" action="#{settingsBean.saveEmail}" ajax="false"/></div>
+    </h:form>
+    <h:form id="account" autocomplete="off">
+      <h2>Mail account</h2>
+      <p>The account emails are sent with. The mail provider gives these details.</p>
+      <div class="fields">
+        <div><p:outputLabel for="host" value="Mail server *"/><p:inputText id="host" value="#{settingsBean.host}" maxlength="253"/></div>
+        <div><p:outputLabel for="port" value="Port *"/><p:inputText id="port" value="#{settingsBean.port}" maxlength="5" converterMessage="The port has to be a whole number."/></div>
+        <div><p:outputLabel for="security" value="Encryption *"/><p:selectOneMenu id="security" value="#{settingsBean.security}"><f:selectItems value="#{settingsBean.securities}" var="s" itemLabel="#{s.label}" itemValue="#{s}"/></p:selectOneMenu></div>
+        <div><p:outputLabel for="senderAddress" value="Address to send from *"/><p:inputText id="senderAddress" value="#{settingsBean.senderAddress}" maxlength="250"/></div>
+        <div><p:outputLabel for="senderName" value="Name to send from"/><p:inputText id="senderName" value="#{settingsBean.senderName}" maxlength="100"/></div>
+        <div><p:outputLabel for="user" value="User (empty if no login is needed)"/><p:inputText id="user" value="#{settingsBean.user}" maxlength="250"/></div>
+        <div><p:outputLabel for="password" value="#{settingsBean.passwordSaved ? 'Password (saved; type only to change it)' : 'Password'}"/><p:password id="password" value="#{settingsBean.password}" maxlength="250" autocomplete="new-password"/></div>
+      </div>
+      <div class="actions"><p:commandButton id="save" value="Save the account" action="#{settingsBean.saveAccount}" ajax="false"/></div>
+    </h:form>
+    <h:form id="test">
+      <div class="add">
+        <div><p:outputLabel for="testAddress" value="Send a test email to"/><p:inputText id="testAddress" value="#{settingsBean.testAddress}" maxlength="250"/></div>
+        <p:commandButton id="send" value="Send the test" action="#{settingsBean.sendTest}" ajax="false" styleClass="ui-button-secondary"/>
+      </div>
     </h:form>
   </ui:define>
 </ui:composition>

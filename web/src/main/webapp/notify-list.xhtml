@@ -34,10 +34,19 @@
         <h:link id="next" outcome="/notify-list" value="Next 50" rendered="#{notifyListBean.next lt notifyListBean.total}"><f:param name="task" value="#{notifyListBean.task}"/><f:param name="name" value="#{notifyListBean.name}"/><f:param name="from" value="#{notifyListBean.next}"/></h:link>
       </div>
       <ui:fragment rendered="#{notifyListBean.workable and !empty notifyListBean.people}">
-        <h2>Record service for the people ticked</h2>
         <div class="actions"><p:commandButton id="tickAll" type="button" value="Tick everyone on this page" styleClass="ui-button-secondary" onclick="document.querySelectorAll('[id=&quot;notify:people&quot;] input[type=checkbox]').forEach(function(box) { box.checked = true; });"/></div>
+        <h2>Record service for the people ticked</h2>
         <ui:include src="/WEB-INF/attempt.xhtml"><ui:param name="bean" value="#{notifyListBean}"/></ui:include>
         <div class="actions"><p:commandButton id="record" value="Record service" action="#{notifyListBean.record}" ajax="false"/></div>
+        <h2>Send an email to the people ticked</h2>
+        <h:outputText id="emailOff" value="Emails are not sent from here at present." rendered="#{!notifyListBean.emailOn}"/>
+        <ui:fragment rendered="#{notifyListBean.emailOn}">
+          <p>It goes to the email address in each person's record, and is recorded as service by email. <h:outputText value="These are filled in for each person: #{notifyListBean.fields}"/></p>
+          <div class="fields wide"><div><p:outputLabel for="subject" value="Subject *"/><p:inputText id="subject" value="#{notifyListBean.subject}" maxlength="150"/></div></div>
+          <div class="fields wide"><div><p:outputLabel for="message" value="Message *"/><h:inputTextarea id="message" value="#{notifyListBean.message}" rows="8"/></div></div>
+          <div class="fields wide"><div><p:outputLabel for="attachment" value="Attach (add it on the job first)"/><p:selectOneMenu id="attachment" value="#{notifyListBean.attachment}"><f:selectItem itemLabel="None" itemValue=""/><f:selectItems value="#{notifyListBean.attempt.documents}"/></p:selectOneMenu></div></div>
+          <div class="actions"><p:commandButton id="send" value="Send the email" action="#{notifyListBean.send}" ajax="false" onclick="if (!confirm('Send this email to the people ticked?')) return false;"/></div>
+        </ui:fragment>
       </ui:fragment>
     </h:form>
   </ui:define>

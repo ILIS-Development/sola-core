@@ -14,12 +14,25 @@ services:
   web:
     build: {context: .., dockerfile: deploy/Dockerfile}
     image: local/sola-core
-    secrets: [db_app_password]
+    secrets: [db_app_password, settings_key]
     ports: ["${SOLA_LISTEN:-127.0.0.1:8088}:8080"]
     depends_on: {db: {condition: service_healthy}}
     mem_limit: 1400m
+    restart: "no"
+  # Only with "--profile testmail": a mail server that keeps every email and passes none on. It shows them on port 8025. It refuses addresses outside example.org,
+  # and asks for the user "sola" and the password in the file test_mail_password.
+  mail:
+    image: axllent/mailpit@sha256:e22dce5b36f93c77082e204a3942fb6b283b7896e057458400a4c88344c3df68 # v1.27
+    profiles: [testmail]
+    secrets: [test_mail_password]
+    entrypoint: ["sh", "-c", "echo \"sola:$$(cat /run/secrets/test_mail_password)\" > /tmp/login; exec /mailpit"]
+    environment: {MP_SMTP_ALLOWED_RECIPIENTS: '@example\.org$$', MP_ENABLE_CHAOS: 'true', MP_SMTP_AUTH_FILE: /tmp/login, MP_SMTP_AUTH_ALLOW_INSECURE: 'true'}
+    ports: ["${SOLA_MAIL_VIEW:-127.0.0.1:8025}:8025"]
+    mem_limit: 128m
     restart: "no"
 volumes: {dbdata: {}}
 secrets:
   db_owner_password: {file: "${SOLA_SECRETS:?folder holding the password files}/db_owner_password"}
   db_app_password: {file: "${SOLA_SECRETS}/db_app_password"}
+  settings_key: {file: "${SOLA_SECRETS}/settings_key"}
+  test_mail_password: {file: "${SOLA_SECRETS}/test_mail_password"}

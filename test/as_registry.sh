@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Runs create_job.py, documents.py, workflow.py and notices.py with the trial switched to Registry, then switches it back to State Land. Restarts the web service twice.
-# Usage: as_registry.sh <base url> <web container> <database container>
+# Runs create_job.py, documents.py, workflow.py, notices.py and sending.py with the trial switched to Registry, then switches it back to State Land. Restarts the web service twice.
+# Usage: as_registry.sh <base url> <web container> <database container> <address of the mail server's page> <mail container> <file with its password>
 set -uo pipefail
-url=$1 web=$2 psql="docker exec -i $3 psql -U postgres -d sola"
+url=$1 web=$2 psql="docker exec -i $3 psql -U postgres -d sola" mail=("$4" "$5" "$6")
 switch() {
   echo "UPDATE system.setting SET vl = '$1' WHERE name = 'product-code'" | $psql -q || return 1
   docker restart "$web" >/dev/null || return 1
@@ -12,9 +12,9 @@ switch() {
 trap 'switch ssl' EXIT
 switch sr || exit 1
 out=$(mktemp -d); bad=0
-run() { python3 "$(dirname "$0")/$1.py" "$url" "$psql" >"$out/$1" 2>&1; }
+run() { python3 "$(dirname "$0")/$1.py" "$url" "$psql" "${mail[@]}" >"$out/$1" 2>&1; }
 # At the same time: each has its own users and jobs
-run create_job & a=$!; run documents & b=$!; run workflow & c=$!; run notices & d=$!
-for p in $a $b $c $d; do wait "$p" || bad=1; done
+run create_job & a=$!; run documents & b=$!; run workflow & c=$!; run notices & d=$!; run sending & e=$!
+for p in $a $b $c $d $e; do wait "$p" || bad=1; done
 cat "$out"/*; rm -r "$out"
 exit $bad

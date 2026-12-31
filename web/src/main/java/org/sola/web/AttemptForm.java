@@ -17,8 +17,8 @@ public class AttemptForm implements Serializable {
 
     /** Fixed, not a code list, because the system acts on them. */
     static final Map<String, String> RESULTS = Map.of("sent", "Sent, result not known yet", "served", "Served", "returned", "Returned",
-            "refused", "Refused", "notFound", "Person not found");
-    private static final List<SelectItem> RESULT_ITEMS = Stream.of("sent", "served", "returned", "refused", "notFound")
+            "refused", "Refused", "notFound", "Person not found", "waiting", "Waiting to be sent", "notSent", "Not sent");
+    private static final List<SelectItem> RESULT_ITEMS = Stream.of("sent", "served", "returned", "refused", "notFound", "notSent")
             .map(code -> new SelectItem(code, RESULTS.get(code))).toList();
 
     private final boolean several;

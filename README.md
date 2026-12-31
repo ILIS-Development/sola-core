@@ -1,7 +1,7 @@
 # SOLA core
 
 A shared, web based core for SOLA Registry and SOLA State Land, being built by ILIS-Development from FAO's open source SOLA software.
-Not an official FAO project. **Early work: a first trial only, not for real use.** It can log in, and find, open, create and change a job, add documents to it, work on its notification and objection tasks, and record how notices were served, as State Land or as Registry.
+Not an official FAO project. **Early work: a first trial only, not for real use.** It can log in, and find, open, create and change a job, add documents to it, work on its notification and objection tasks, record how notices were served, and send them by email, as State Land or as Registry.
 
 ## Aim
 One set of server code and one database structure. Settings decide whether an installation runs as Registry, State Land or both.
@@ -20,9 +20,14 @@ See [ORIGINS.md](ORIGINS.md). FAO's copyright and licence headers are kept uncha
 Needs only Docker. The database is not included: restore a State Land database (demo data) into the `db` service.
 
 1. `build/build.sh` compiles, runs the unit tests and makes `web/target/sola.war`.
-2. Make a folder with two password files, `db_owner_password` and `db_app_password`, and give its path in `SOLA_SECRETS`.
+2. Make a folder with three files, `db_owner_password`, `db_app_password` and `settings_key` (at least 32 random characters, which encrypt the mail password kept in the settings), and give its path in `SOLA_SECRETS`.
 3. In `deploy`: `docker compose up -d --wait db`, restore the database, run the scripts in `db/` in order, then `docker compose up -d --build web`.
 4. Open `http://127.0.0.1:8088/sola/`. The scripts in `test/` check a running trial.
+
+### Email
+Fill in the mail account under Settings, send a test email, then switch sending on. If `settings_key` is lost or changed, the mail password has to be typed again.
+To try it without sending anything to anyone, put a password in the file `test_mail_password` and start with `--profile testmail`. That mail server keeps every email and shows them on
+port 8025. Its account: server `mail`, port 1025, no encryption, user `sola` and that password.
 
 Before real use it needs HTTPS (with the session cookie marked secure).
 

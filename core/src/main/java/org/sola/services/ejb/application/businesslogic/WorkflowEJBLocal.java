@@ -32,11 +32,12 @@ public interface WorkflowEJBLocal extends AbstractEJBLocal {
 
     void assignToMe(String jobId, String languageCode);
 
-    void startTask(String jobId, String taskId, String languageCode);
+    /** These three give the messages of the business rules that were not met but do not stop the action. */
+    List<String> startTask(String jobId, String taskId, String languageCode);
 
-    void completeTask(String jobId, String taskId, String languageCode);
+    List<String> completeTask(String jobId, String taskId, String languageCode);
 
-    void reopenTask(String jobId, String taskId, String languageCode);
+    List<String> reopenTask(String jobId, String taskId, String languageCode);
 
     /** The properties listed on the job or changed by its tasks. */
     List<BaUnitBasic> getJobProperties(String jobId);
@@ -70,7 +71,14 @@ public interface WorkflowEJBLocal extends AbstractEJBLocal {
 
     void changeAttempt(String taskId, String notifyId, AttemptDetails details);
 
-    void removeAttempt(String taskId, String notifyId, String attemptId);
+    /** An email that is still waiting is not sent then. */
+    void removeAttempt(String taskId, String notifyId, String attemptId, int rowVersion);
+
+    /** Whether emails can be sent: the service is switched on, and email is one of the means of service in use. */
+    boolean isEmailOn();
+
+    /** Puts an email in the queue for each person with an address, and records it as an attempt to serve the notice. */
+    EmailOutcome sendEmails(String taskId, Set<String> notifyIds, EmailDetails details);
 
     /** The job's objection period, or null if none is set. The task is a notification or objection task of the job. */
     ObjectionPeriod getObjectionPeriod(String taskId, String taskType);

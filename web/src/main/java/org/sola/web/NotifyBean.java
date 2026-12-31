@@ -115,9 +115,9 @@ public class NotifyBean extends TaskPage {
         });
     }
 
-    public String removeAttempt(String attemptId) {
+    public String removeAttempt(NotifyAttempt entry) {
         return attempt(() -> {
-            workflow.removeAttempt(getTask(), getId(), attemptId);
+            workflow.removeAttempt(getTask(), getId(), entry.getId(), entry.getRowVersion());
             return here();
         });
     }

@@ -10,4 +10,7 @@ import org.sola.services.common.repository.entities.AbstractCodeEntity;
 @Table(name = "notify_method", schema = "application")
 @DefaultSorter(sortString = "display_value")
 public class NotifyMethod extends AbstractCodeEntity {
+
+    /** The means the system can serve a notice by itself. */
+    public static final String EMAIL = "email";
 }
