@@ -11,6 +11,7 @@
       <ui:fragment rendered="#{notifyBean.party != null}"><dl>
         <div><dt>Address</dt><dd>#{notifyBean.party.address.description}</dd></div>
         <div><dt>Phone</dt><dd>#{notifyBean.party.phone}</dd></div>
+        <div><dt>Mobile</dt><dd>#{notifyBean.party.mobile}</dd></div>
         <div><dt>Email</dt><dd>#{notifyBean.party.email}</dd></div>
       </dl></ui:fragment>
       <h2>Notification</h2>
@@ -29,5 +30,28 @@
         <h:link value="#{notifyBean.workable ? 'Cancel' : 'Back to the list'}" outcome="/notify-list"><f:param name="task" value="#{notifyBean.task}"/></h:link>
       </div>
     </h:form>
+    <ui:fragment rendered="#{notifyBean.id != null}">
+    <h2>Service of notice</h2>
+    <h:form id="service" autocomplete="off">
+      <p:dataTable id="attempts" value="#{notifyBean.attempts}" var="r" emptyMessage="No service recorded yet." size="small">
+        <p:column headerText="Date"><h:outputText value="#{r.servedDate}"><f:convertDateTime pattern="d MMM yyyy" timeZone="#{labels.timeZone}"/></h:outputText></p:column>
+        <p:column headerText="Means">#{labels.means(r.methodCode)}</p:column>
+        <p:column headerText="Address or number">#{r.addressUsed}</p:column>
+        <p:column headerText="By">#{r.servedBy}</p:column>
+        <p:column headerText="Result">#{labels.result(r.resultCode)}</p:column>
+        <p:column headerText="Proof">#{labels.proof(r.proofCode)} <h:outputText value="(#{notifyBean.proofDocument(r)})" rendered="#{r.sourceId != null}"/></p:column>
+        <p:column headerText="Notes"><h:outputText value="#{r.notes}" styleClass="lines"/></p:column>
+        <p:column headerText="" rendered="#{notifyBean.workable and !notifyBean.hidden}">
+          <p:commandButton value="Change" rendered="#{true}" action="#{notifyBean.editAttempt(r)}" ajax="false" immediate="true" styleClass="ui-button-secondary"><p:resetInput target="@form"/></p:commandButton>
+          <p:commandButton value="Delete" rendered="#{true}" action="#{notifyBean.removeAttempt(r.id)}" ajax="false" immediate="true" styleClass="ui-button-secondary" onclick="if (!confirm('Delete this entry? For another attempt, add a new one instead.')) return false;"/>
+        </p:column>
+      </p:dataTable>
+      <ui:fragment rendered="#{notifyBean.workable}">
+        <h2>#{notifyBean.attempt.id == null ? 'Record an attempt' : 'Change the entry'}</h2>
+        <ui:include src="/WEB-INF/attempt.xhtml"><ui:param name="bean" value="#{notifyBean}"/></ui:include>
+        <div class="actions"><p:commandButton id="save" value="#{notifyBean.attempt.id == null ? 'Record service' : 'Save the change'}" action="#{notifyBean.saveAttempt}" ajax="false" styleClass="ui-button-secondary"/></div>
+      </ui:fragment>
+    </h:form>
+    </ui:fragment>
   </ui:define>
 </ui:composition>

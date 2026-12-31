@@ -304,6 +304,32 @@ public class ClientMessage {
     public static final String CHECK_COMMENT_NEEDED = CHECK + "120";
     /** clichck121 - Only the author, or a user with the role for it, may change a comment. */
     public static final String CHECK_COMMENT_AUTHOR = CHECK + "121";
+    /** clichck122 - The means of service is needed. */
+    public static final String CHECK_NOTICE_MEANS = CHECK + "122";
+    /** clichck123 - The date of service is needed. */
+    public static final String CHECK_NOTICE_DATE = CHECK + "123";
+    /** clichck124 - The date of service is after today. */
+    public static final String CHECK_NOTICE_FUTURE = CHECK + "124";
+    /** clichck125 - Nobody was ticked. */
+    public static final String CHECK_NOTICE_PEOPLE = CHECK + "125";
+    /** clichck126 - A person with service recorded cannot be taken off the list. */
+    public static final String CHECK_NOTICE_RECORDED = CHECK + "126";
+    /** clichck127 - The objection period is not complete. */
+    public static final String CHECK_PERIOD_NEEDED = CHECK + "127";
+    /** clichck128 - The length of the objection period is out of range. */
+    public static final String CHECK_PERIOD_LENGTH = CHECK + "128";
+    /** clichck129 - The closing date is before the start date. */
+    public static final String CHECK_PERIOD_DATES = CHECK + "129";
+    /** clichck130 - The reason for the decision on a late objection is needed. */
+    public static final String CHECK_LATE_REASON = CHECK + "130";
+    /** clichck131 - The code of a code list entry is not usable. */
+    public static final String CHECK_CODE_FORMAT = CHECK + "131";
+    /** clichck132 - The name of a code list entry is needed. */
+    public static final String CHECK_CODE_NAME = CHECK + "132";
+    /** clichck133 - The code or name is already used. */
+    public static final String CHECK_CODE_EXISTS = CHECK + "133";
+    /** clichck134 - The time zone is not known. */
+    public static final String CHECK_TIME_ZONE = CHECK + "134";
     /** clichck110 - Only a lodged job can be changed. */
     public static final String CHECK_APP_NOT_EDITABLE = CHECK + "110";
     /**

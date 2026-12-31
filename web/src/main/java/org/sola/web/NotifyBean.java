@@ -7,11 +7,13 @@ import jakarta.inject.Named;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.util.List;
+import java.util.Set;
 import org.sola.common.RolesConstants;
 import org.sola.services.ejb.administrative.repository.entities.BaUnitBasic;
 import org.sola.services.ejb.application.businesslogic.NotifyDetails;
 import org.sola.services.ejb.application.repository.entities.Application;
 import org.sola.services.ejb.application.repository.entities.Notify;
+import org.sola.services.ejb.application.repository.entities.NotifyAttempt;
 import org.sola.services.ejb.application.repository.entities.NotifyRelationshipType;
 import org.sola.services.ejb.party.repository.entities.Party;
 import org.sola.services.ejb.source.repository.entities.Source;
@@ -35,6 +37,8 @@ public class NotifyBean extends TaskPage {
     private String description;
     private String[] properties = {};
     private String[] documents = {};
+    private List<NotifyAttempt> attempts = List.of();
+    private AttemptForm attempt;
 
     public NotifyBean() {
         super(RolesConstants.SERVICE_START_NOTIFY);
@@ -68,6 +72,10 @@ public class NotifyBean extends TaskPage {
             properties = linked == null ? properties : linked.stream().map(BaUnitBasic::getId).toArray(String[]::new);
             documents = attached == null ? documents : attached.stream().filter(item -> !item.isRedacted()).map(Source::getId).toArray(String[]::new);
         }
+        if (notify != null) {
+            attempts = workflow.getAttempts(getTask(), List.of(getId())).getOrDefault(getId(), List.of());
+            attempt = new AttemptForm(false, workflow, documentItems(job, null, labels));
+        }
         loaded = true;
     }
 
@@ -81,6 +89,51 @@ public class NotifyBean extends TaskPage {
                     ticked(properties), ticked(documents)));
             return page("notify-list");
         });
+    }
+
+    private String here() {
+        return page("notify") + "&id=" + getId();
+    }
+
+    /** Someone the user may not see in full: what is recorded about them cannot be changed either. */
+    public boolean isHidden() {
+        return party == null || party.isRedacted();
+    }
+
+    public void editAttempt(NotifyAttempt entry) {
+        attempt.edit(entry);
+    }
+
+    public String saveAttempt() {
+        return attempt(() -> {
+            if (attempt.getId() == null) {
+                workflow.recordAttempts(getTask(), Set.of(getId()), null, attempt.details());
+            } else {
+                workflow.changeAttempt(getTask(), getId(), attempt.details());
+            }
+            return here();
+        });
+    }
+
+    public String removeAttempt(String attemptId) {
+        return attempt(() -> {
+            workflow.removeAttempt(getTask(), getId(), attemptId);
+            return here();
+        });
+    }
+
+    /** The document that proves an attempt, if it is one the user may open from this job. */
+    public String proofDocument(NotifyAttempt entry) {
+        return entry.getSourceId() == null ? "" : attempt.getDocuments().stream().filter(item -> item.getValue().equals(entry.getSourceId()))
+                .map(SelectItem::getLabel).findFirst().orElse("A document that is not available here");
+    }
+
+    public List<NotifyAttempt> getAttempts() {
+        return attempts;
+    }
+
+    public AttemptForm getAttempt() {
+        return attempt;
     }
 
     public Party getParty() {

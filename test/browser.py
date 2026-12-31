@@ -1,6 +1,6 @@
 """Real-browser check (Chrome) of login, job search, opening a job and logging out.
 If the job has notification and objection tasks that are not started yet, those are tried too, which leaves records on the job: use a throwaway one.
-Usage: SOLA_TEST_PASSWORD=... browser.py <base url> <user> <job number> <folder for screenshots>"""
+Usage: SOLA_TEST_PASSWORD=... browser.py <base url> <user> <job number> <folder for screenshots> [name of a process with a usual period of 30 days]"""
 import base64,json,os,socket,struct,subprocess,sys,tempfile,time,urllib.request
 class CDP:
     def __init__(s,url):
@@ -31,7 +31,7 @@ class CDP:
             for t in('mousePressed','mouseReleased'): s.cmd('Input.dispatchMouseEvent',type=t,x=x,y=y,button='left',clickCount=i)
         time.sleep(.35 if n==1 else .5)
 
-base,user,nr,shots=sys.argv[1:]; pw=os.environ['SOLA_TEST_PASSWORD']; port=9334
+base,user,nr,shots,process=(sys.argv[1:]+[''])[:5]; pw=os.environ['SOLA_TEST_PASSWORD']; port=9334
 ch=subprocess.Popen(['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome','--headless=new',f'--remote-debugging-port={port}',f'--user-data-dir={tempfile.mkdtemp()}','--window-size=1300,900','--no-first-run','--disable-extensions','about:blank'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
 R=[]
 def t(n,ok,info=''): R.append(bool(ok)); print('PASS' if ok else 'FAIL',n,'' if ok else info)
@@ -91,6 +91,20 @@ try:
     if c.js(f"{task('Notifications')}!=null&&{button(task('Notifications'),'Start')}!=null"):
         job=c.js('location.href'); shot('9-tasks'); c.js(button(task('Notifications'),'Start')+'.click()'); t('Start opens the people to notify',wait(el('notify:find')+'!=null'),c.js('document.body.innerText')[:300]); bad+=c.js('blocked')
         click('notify:find'); t('the people on the properties are listed',wait("document.body.innerText.includes('added.')&&document.querySelectorAll('[id=\"notify:people\"] tbody tr').length>0"),c.js('document.body.innerText')[:300]); shot('10-people'); bad+=c.js('blocked')
+        # Serving notices: the period, everyone on the page at once, then one person's entries
+        menu=lambda i,text:(click(i),time.sleep(.6),c.js(f"(()=>{{const e=[...document.querySelectorAll('[id=\"{i}_panel\"] li')].find(e=>e.offsetParent&&e.textContent.trim()==={json.dumps(text)});if(!e)return null;e.scrollIntoView({{block:'nearest'}});const r=e.getBoundingClientRect();return [r.left+20,r.top+r.height/2]}})()"))[2]
+        def choose(i,text): at=menu(i,text); assert at,(i,text); c.click(*at); time.sleep(.5)
+        t('every box on the list page is directly under its label',c.js(labels_ok)); bad+=c.js('blocked')
+        if process: choose('period:process',process); t('choosing a process fills in its usual length',wait(el('period:length')+".value=='30'"),c.js(el('period:length')+'.value')); bad+=c.js('blocked')
+        else: type_('period:length','30')
+        type_('period:start_input','01/12/2026'); c.cmd('Input.dispatchKeyEvent',type='keyDown',key='Tab',code='Tab',windowsVirtualKeyCode=9); time.sleep(.4); shot('10a-period'); click('period:save')
+        t('the closing date is worked out',wait("document.body.innerText.includes('up to and including 31 Dec 2026')"),c.js('document.body.innerText')[:400]); bad+=c.js('blocked')
+        click('notify:tickAll'); t('everyone on the page can be ticked',c.js("[...document.querySelectorAll('[id=\"notify:people\"] input[type=checkbox]')].every(e=>e.checked)"))
+        choose('notify:means','Post'); shot('10b-record'); click('notify:record'); t('service is recorded for all of them',wait("document.body.innerText.includes('Service recorded for')&&!document.getElementById('notify:people').textContent.includes('Not yet')"),c.js('document.body.innerText')[:300]); shot('10c-recorded'); bad+=c.js('blocked')
+        back2=c.js('location.href'); c.js("document.querySelector('[id=\"notify:people\"] tbody a').click()"); t('one person opens, with the entry',wait("document.getElementById('service:attempts')!=null&&document.getElementById('service:attempts').textContent.includes('Post')"))
+        t('every box about service is directly under its label',c.js(labels_ok)); choose('service:means','By hand'); choose('service:result','Served'); type_('service:servedBy','Browser test'); shot('10d-attempt'); click('service:save')
+        t('a second attempt is added',wait("document.getElementById('service:attempts')!=null&&document.getElementById('service:attempts').textContent.includes('Browser test')&&document.getElementById('service:attempts').textContent.includes('Post')")); c.js("document.getElementById('service').scrollIntoView()"); shot('10e-attempts'); bad+=c.js('blocked')
+        c.cmd('Page.navigate',url=back2); wait(el('notify:add')+'!=null')
         c.js(el('notify:add')+'.click()'); t('the page for one person opens',wait(el('person:search')+'!=null')); t('every box is directly under its label',c.js(labels_ok))
         type_('person:search','an'); click('person:findPerson'); t('people are found without reloading the page',wait(el('person:partyId')+'!=null'),c.js('document.body.innerText')[:300]); shot('11-person'); bad+=c.js('blocked')
         c.cmd('Page.navigate',url=job); wait(task('Objections')+'!=null'); c.js(button(task('Objections'),'Start')+'.click()'); t('Start opens the objections',wait(el('objections:add')+'!=null')); click('objections:add'); t('its button opens the form',wait(el('objection:nr')+'!=null'))

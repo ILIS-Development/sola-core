@@ -5,6 +5,8 @@
     <p><h:link id="back" outcome="/job" value="Job #{objectionListBean.jobNr}"><f:param name="id" value="#{objectionListBean.jobId}"/></h:link></p>
     <h1>Objections</h1>
     <p:outputPanel id="readOnly" rendered="#{!objectionListBean.workable}">This task cannot be changed now. To work on it, it has to be started on a lodged job, and you need the role for it.</p:outputPanel>
+    <ui:include src="/WEB-INF/period.xhtml"><ui:param name="bean" value="#{objectionListBean}"/></ui:include>
+    <h2>Objections recorded</h2>
     <h:form id="objections">
       <p:messages id="messages"/>
       <p:outputPanel styleClass="actions" rendered="#{objectionListBean.workable}"><p:linkButton id="add" outcome="/objection" value="Record an objection"><f:param name="task" value="#{objectionListBean.task}"/></p:linkButton></p:outputPanel>
@@ -13,6 +15,7 @@
         <p:column headerText="Reference"><h:link outcome="/objection" value="#{empty r.nr ? 'No reference' : r.nr}"><f:param name="task" value="#{objectionListBean.task}"/><f:param name="id" value="#{r.id}"/></h:link></p:column>
         <p:column headerText="Status">#{labels.objectionStatus(r.statusCode)}</p:column>
         <p:column headerText="Lodged"><h:outputText value="#{r.lodgedDate}"><f:convertDateTime pattern="d MMM yyyy" timeZone="#{labels.timeZone}"/></h:outputText></p:column>
+        <p:column headerText="In time?" rendered="#{objectionListBean.period.closing != null}">#{objectionListBean.timing(r)}</p:column>
         <p:column headerText="Objectors">#{labels.people(r.partyList)}</p:column>
         <p:column headerText="Properties">#{labels.properties(r.propertyList)}</p:column>
         <p:column headerText="Resolved"><h:outputText value="#{r.resolutionDate}"><f:convertDateTime pattern="d MMM yyyy" timeZone="#{labels.timeZone}"/></h:outputText></p:column>

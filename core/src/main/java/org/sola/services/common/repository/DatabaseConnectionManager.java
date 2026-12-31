@@ -32,11 +32,15 @@
 package org.sola.services.common.repository;
 
 import java.io.Reader;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.SQLException;
 import org.apache.ibatis.io.Resources;
 import org.apache.ibatis.logging.LogFactory;
 import org.apache.ibatis.session.SqlSession;
 import org.apache.ibatis.session.SqlSessionFactory;
 import org.apache.ibatis.session.SqlSessionFactoryBuilder;
+import org.postgresql.PGConnection;
 import org.sola.common.SOLAException;
 import org.sola.common.messaging.ServiceMessage;
 
@@ -122,10 +126,38 @@ public class DatabaseConnectionManager {
      * Note that the SqlSession must be closed once all work for the transaction is complete. 
      */
     public SqlSession getSqlSession() {
-        return getSqlSessionFactory().openSession();
+        SqlSession session = getSqlSessionFactory().openSession();
+        if (timeZone != null) {
+            useTimeZone(session);
+        }
+        return session;
     }
     
     public Class<? extends CommonMapper> getMapperClass() {
         return mapperClass;
+    }
+
+    /** The time zone of the office, or null to leave the connections as they are. */
+    private static volatile String timeZone;
+
+    /** Pooled connections keep the zone they were opened with, so each is checked when it is used. The driver knows it without asking the database. */
+    public static void setTimeZone(String zone) {
+        timeZone = zone;
+    }
+
+    private static void useTimeZone(SqlSession session) {
+        String zone = timeZone;
+        try {
+            Connection connection = session.getConnection();
+            if (!zone.equals(connection.unwrap(PGConnection.class).getParameterStatus("TimeZone"))) {
+                try (PreparedStatement statement = connection.prepareStatement("SELECT set_config('TimeZone', ?, false)")) {
+                    statement.setString(1, zone);
+                    statement.execute();
+                }
+            }
+        } catch (SQLException ex) {
+            session.close();
+            throw new SOLAException(ServiceMessage.GENERAL_UNEXPECTED, new Object[]{"time zone", ex});
+        }
     }
 }

@@ -1,0 +1,37 @@
+<ui:composition template="/WEB-INF/page.xhtml" xmlns:ui="jakarta.faces.facelets" xmlns:h="jakarta.faces.html" xmlns:f="jakarta.faces.core" xmlns:p="primefaces">
+  <ui:define name="title">Code lists</ui:define>
+  <ui:define name="content">
+    <f:metadata><f:viewParam name="list" value="#{codeListsBean.list}" converterMessage="There is no such list."/><f:viewAction action="#{codeListsBean.load}"/></f:metadata>
+    <h1>Code lists</h1>
+    <p>The choices offered on screen. One that is switched off is no longer offered, but records that have it keep it.</p>
+    <h:form id="pick"><div class="add">
+      <div><p:outputLabel for="list" value="List"/><p:selectOneMenu id="list" value="#{codeListsBean.list}"><f:selectItems value="#{codeListsBean.lists}" var="l" itemLabel="#{l.label}" itemValue="#{l}"/></p:selectOneMenu></div>
+      <p:commandButton id="show" value="Show" action="#{codeListsBean.show}" ajax="false" styleClass="ui-button-secondary"/>
+    </div></h:form>
+    <h:form id="codes" autocomplete="off">
+      <p:messages id="messages"/>
+      <h2>#{codeListsBean.list.label}</h2>
+      <p:dataTable id="entries" value="#{codeListsBean.entries}" var="r" size="small">
+        <p:column headerText="Name">#{r.displayValue}</p:column>
+        <p:column headerText="Description">#{r.description}</p:column>
+        <p:column headerText="Usual length" rendered="#{codeListsBean.periods}">#{r.periodLength == null ? 'Not set' : r.periodLength} #{r.periodLength == null ? '' : r.lengthUnit.concat(r.periodLength == 1 ? '' : 's')}</p:column>
+        <p:column headerText="Code">#{r.code}</p:column>
+        <p:column headerText="Offered">#{r.status == 'c' ? 'Yes' : 'Switched off'}</p:column>
+        <p:column headerText=""><p:commandButton value="Change" action="#{codeListsBean.edit(r)}" ajax="false" immediate="true" styleClass="ui-button-secondary"><p:resetInput target="@form"/></p:commandButton></p:column>
+      </p:dataTable>
+      <h2>#{codeListsBean.changing ? 'Change '.concat(codeListsBean.name) : 'Add an entry'}</h2>
+      <div class="fields">
+        <div><p:outputLabel for="name" value="Name *"/><p:inputText id="name" value="#{codeListsBean.name}" maxlength="100"/></div>
+        <div><p:outputLabel for="code" value="Code (letters and digits; cannot be changed later) *"/><p:inputText id="code" value="#{codeListsBean.code}" maxlength="20" disabled="#{codeListsBean.changing}"/></div>
+        <ui:fragment rendered="#{codeListsBean.periods}">
+          <div><p:outputLabel for="length" value="Usual length"/><p:inputText id="length" value="#{codeListsBean.length}" maxlength="4" converterMessage="The length has to be a whole number."/></div>
+          <div><p:outputLabel for="unit" value="Days or months"/><p:selectOneMenu id="unit" value="#{codeListsBean.unit}"><f:selectItem itemLabel="Days" itemValue="day"/><f:selectItem itemLabel="Months" itemValue="month"/></p:selectOneMenu></div>
+        </ui:fragment>
+        <div><p:outputLabel for="active" value="Offered on screen"/><p:selectOneMenu id="active" value="#{codeListsBean.active}"><f:selectItem itemLabel="Yes" itemValue="true"/><f:selectItem itemLabel="No, switched off" itemValue="false"/></p:selectOneMenu></div>
+      </div>
+      <div class="fields wide"><div><p:outputLabel for="description" value="Description"/><h:inputTextarea id="description" value="#{codeListsBean.description}" rows="2"/></div></div>
+      <div class="actions"><p:commandButton id="save" value="#{codeListsBean.changing ? 'Save the change' : 'Add to the list'}" action="#{codeListsBean.save}" ajax="false"/>
+        <h:link id="cancel" value="Cancel" outcome="/code-lists" rendered="#{codeListsBean.changing}"><f:param name="list" value="#{codeListsBean.list}"/></h:link></div>
+    </h:form>
+  </ui:define>
+</ui:composition>

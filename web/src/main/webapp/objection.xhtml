@@ -13,6 +13,12 @@
         <div><p:outputLabel for="lodged" value="Lodged *"/><p:datePicker id="lodged" value="#{objectionBean.lodged}" pattern="dd/MM/yyyy" timeZone="#{labels.timeZone}" showIcon="true" showOnFocus="false" disabled="#{!objectionBean.workable}" converterMessage="The date must look like 31/12/2026."/></div>
       </div>
       <div class="fields wide"><div><p:outputLabel for="description" value="What the objection is about"/><h:inputTextarea id="description" value="#{objectionBean.description}" rows="4" disabled="#{!objectionBean.workable}"/></div></div>
+      <ui:fragment rendered="#{objectionBean.late}">
+        <h2>Late objection</h2>
+        <p id="late">Lodged after objections closed on #{objectionBean.closed}.</p>
+        <div class="fields"><div><p:outputLabel for="lateDecision" value="Decision"/><p:selectOneMenu id="lateDecision" value="#{objectionBean.lateDecision}" disabled="#{!objectionBean.workable}"><f:selectItem itemLabel="Not decided yet" itemValue=""/><f:selectItem itemLabel="Accepted" itemValue="accepted"/><f:selectItem itemLabel="Declined" itemValue="declined"/></p:selectOneMenu></div></div>
+        <div class="fields wide"><div><p:outputLabel for="lateReason" value="Reason for the decision"/><h:inputTextarea id="lateReason" value="#{objectionBean.lateReason}" rows="2" disabled="#{!objectionBean.workable}"/></div></div>
+      </ui:fragment>
       <h2>Outcome</h2>
       <div class="fields">
         <div><p:outputLabel for="resolved" value="Resolved"/><p:datePicker id="resolved" value="#{objectionBean.resolved}" pattern="dd/MM/yyyy" timeZone="#{labels.timeZone}" showIcon="true" showOnFocus="false" disabled="#{!objectionBean.workable}" converterMessage="The date must look like 31/12/2026."/></div>
@@ -52,7 +58,7 @@
         <p:column headerText="Who">#{r.commentBy}</p:column>
         <p:column headerText="What"><h:outputText value="#{r.comment}" styleClass="lines"/></p:column>
         <p:column headerText="" rendered="#{objectionBean.workable}">
-          <p:commandButton value="Change" rendered="#{objectionBean.isChangeable(r)}" action="#{objectionBean.editComment(r)}" ajax="false" immediate="true" styleClass="ui-button-secondary"/>
+          <p:commandButton value="Change" rendered="#{objectionBean.isChangeable(r)}" action="#{objectionBean.editComment(r)}" ajax="false" immediate="true" styleClass="ui-button-secondary"><p:resetInput target="@form"/></p:commandButton>
           <p:commandButton value="Delete" rendered="#{objectionBean.isChangeable(r)}" action="#{objectionBean.removeComment(r.id)}" ajax="false" immediate="true" styleClass="ui-button-secondary" onclick="if (!confirm('Delete this entry?')) return false;"/>
         </p:column>
       </p:dataTable>

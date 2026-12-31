@@ -1,5 +1,6 @@
 package org.sola.web;
 
+import jakarta.faces.application.FacesMessage;
 import jakarta.faces.model.SelectItem;
 import jakarta.faces.view.ViewScoped;
 import jakarta.inject.Inject;
@@ -16,6 +17,7 @@ import org.sola.services.ejb.application.repository.entities.Application;
 import org.sola.services.ejb.application.repository.entities.Authority;
 import org.sola.services.ejb.application.repository.entities.Objection;
 import org.sola.services.ejb.application.repository.entities.ObjectionComment;
+import org.sola.services.ejb.application.repository.entities.ObjectionPeriod;
 import org.sola.services.ejb.application.repository.entities.ObjectionStatus;
 import org.sola.services.ejb.party.repository.entities.Party;
 import org.sola.services.ejb.source.repository.entities.Source;
@@ -44,6 +46,10 @@ public class ObjectionBean extends TaskPage {
     private Date resolved;
     private String resolution;
     private String authority;
+    private ObjectionPeriod objectionPeriod;
+    private boolean late;
+    private String lateDecision;
+    private String lateReason;
     private String[] properties = {};
     private String[] documents = {};
     private String comment;
@@ -74,7 +80,11 @@ public class ObjectionBean extends TaskPage {
         List<Source> attached = objection == null ? null : objection.getSourceList();
         propertyItems = propertyItems(linked);
         documentItems = documentItems(job, attached, labels);
+        objectionPeriod = workflow.getObjectionPeriod(getTask(), RolesConstants.SERVICE_START_OBJECTIONS);
         if (objection != null) {
+            late = objectionPeriod != null && objectionPeriod.isLate(objection.getLodgedDate());
+            lateDecision = objection.getLateDecision();
+            lateReason = objection.getLateReason();
             version = objection.getRowVersion();
             nr = objection.getNr();
             status = objection.getStatusCode();
@@ -93,8 +103,16 @@ public class ObjectionBean extends TaskPage {
     }
 
     public String save() {
-        return attempt(() -> here(workflow.saveObjection(getTask(), new ObjectionDetails(getId(), version, nr, status, lodged, description, resolved,
-                resolution, authority, ticked(properties), ticked(documents)))));
+        return attempt(() -> {
+            String saved = workflow.saveObjection(getTask(), new ObjectionDetails(getId(), version, nr, status, lodged, description, resolved,
+                    resolution, authority, lateDecision, lateReason, ticked(properties), ticked(documents)));
+            ObjectionPeriod now = workflow.getObjectionPeriod(getTask(), RolesConstants.SERVICE_START_OBJECTIONS);
+            if (now != null && now.isLate(lodged) && lateDecision == null) {
+                tell(FacesMessage.SEVERITY_WARN, "This objection is late: objections closed on " + day(now.getClosingDate())
+                        + ". It is saved. Under Late objection, accept or decline it and give the reason.");
+            }
+            return here(saved);
+        });
     }
 
     private String here(String objectionId) {
@@ -146,6 +164,14 @@ public class ObjectionBean extends TaskPage {
             workflow.removeComment(getTask(), getId(), entryId);
             return here(getId());
         });
+    }
+
+    public boolean isLate() {
+        return late;
+    }
+
+    public String getClosed() {
+        return objectionPeriod == null ? null : day(objectionPeriod.getClosingDate());
     }
 
     public PersonChoice getPerson() {
@@ -258,5 +284,21 @@ public class ObjectionBean extends TaskPage {
 
     public void setComment(String comment) {
         this.comment = comment;
+    }
+
+    public String getLateDecision() {
+        return lateDecision;
+    }
+
+    public void setLateDecision(String lateDecision) {
+        this.lateDecision = lateDecision;
+    }
+
+    public String getLateReason() {
+        return lateReason;
+    }
+
+    public void setLateReason(String lateReason) {
+        this.lateReason = lateReason;
     }
 }

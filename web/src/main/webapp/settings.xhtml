@@ -1,0 +1,14 @@
+<ui:composition template="/WEB-INF/page.xhtml" xmlns:ui="jakarta.faces.facelets" xmlns:h="jakarta.faces.html" xmlns:f="jakarta.faces.core" xmlns:p="primefaces">
+  <ui:define name="title">Settings</ui:define>
+  <ui:define name="content">
+    <f:metadata><f:viewAction action="#{settingsBean.load}"/></f:metadata>
+    <h1>Settings</h1>
+    <h:form id="settings">
+      <p:messages id="messages"/>
+      <h2>Time zone</h2>
+      <p>Dates, deadlines and the times of changes follow this. It is now <h:outputText id="now" value="#{settingsBean.now}"/>. Set it before the system is used: times recorded earlier are not converted.</p>
+      <div class="fields"><div><p:outputLabel for="zone" value="Time zone"/><p:selectOneMenu id="zone" value="#{settingsBean.zone}" filter="true" filterMatchMode="contains"><f:selectItems value="#{settingsBean.zones}"/></p:selectOneMenu></div></div>
+      <div class="actions"><p:commandButton id="save" value="Save" action="#{settingsBean.save}" ajax="false"/></div>
+    </h:form>
+  </ui:define>
+</ui:composition>
