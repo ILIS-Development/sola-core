@@ -14,6 +14,8 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 import org.sola.common.RolesConstants;
+import org.sola.common.SOLAException;
+import org.sola.common.messaging.ClientMessage;
 import org.sola.services.ejb.application.repository.entities.Application;
 import org.sola.services.ejb.application.repository.entities.Notify;
 import org.sola.services.ejb.application.repository.entities.NotifyAttempt;
@@ -71,6 +73,9 @@ public class NotifyListBean extends TaskPage {
     public String record() {
         return attempt(() -> {
             Set<String> ids = people.stream().map(Notify::getId).filter(id -> Boolean.TRUE.equals(ticks.get(id))).collect(Collectors.toSet());
+            if (!ids.isEmpty() && attempt.getContact() == null) {
+                throw new SOLAException(ClientMessage.CHECK_NOTICE_CONTACT);
+            }
             int without = workflow.recordAttempts(getTask(), ids, attempt.getContact(), attempt.details());
             tell("Service recorded for " + (ids.size() == 1 ? "1 person." : ids.size() + " people."));
             if (without > 0) {

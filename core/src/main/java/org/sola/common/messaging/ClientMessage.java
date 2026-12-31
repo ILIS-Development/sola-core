@@ -330,6 +330,8 @@ public class ClientMessage {
     public static final String CHECK_CODE_EXISTS = CHECK + "133";
     /** clichck134 - The time zone is not known. */
     public static final String CHECK_TIME_ZONE = CHECK + "134";
+    /** clichck135 - It is not chosen which address or number was used. */
+    public static final String CHECK_NOTICE_CONTACT = CHECK + "135";
     /** clichck110 - Only a lodged job can be changed. */
     public static final String CHECK_APP_NOT_EDITABLE = CHECK + "110";
     /**

@@ -17,6 +17,8 @@ def sql(text):
     global psql
     if psql is None:
         psql = subprocess.Popen(PSQL + ['-qAt', '-v', 'ON_ERROR_STOP=1'], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+        # The same time zone as the application, or "today" differs for part of the day
+        psql.stdin.write("SELECT set_config('TimeZone', vl, false) FROM system.setting WHERE name = 'time-zone' AND active \\g /dev/null\n")
     end, lines = 'end ' + secrets.token_hex(8), []
     psql.stdin.write(text.rstrip().rstrip(';') + f';\n\\echo {end}\n')
     psql.stdin.flush()

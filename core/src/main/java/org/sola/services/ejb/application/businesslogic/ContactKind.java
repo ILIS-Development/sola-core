@@ -10,7 +10,8 @@ public enum ContactKind {
     EMAIL("Email", Party::getEmail),
     MOBILE("Mobile", Party::getMobile),
     PHONE("Phone", Party::getPhone),
-    FAX("Fax", Party::getFax);
+    FAX("Fax", Party::getFax),
+    NONE("Do not record", person -> null);
 
     private final String label;
     private final Function<Party, String> detail;

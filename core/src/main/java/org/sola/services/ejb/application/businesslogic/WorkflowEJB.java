@@ -445,7 +445,9 @@ public class WorkflowEJB extends AbstractEJB implements WorkflowEJBLocal {
         for (String notifyId : notifyIds) {
             Notify notify = found(getPersonToNotify(taskId, notifyId));
             String address = details.addressUsed();
-            if (contact != null) {
+            if (contact == ContactKind.NONE) {
+                address = null;
+            } else if (contact != null) {
                 address = isProtected(notify) ? null : contact.of(notify.getParty());
                 without += StringUtility.isEmpty(address) ? 1 : 0;
             }
