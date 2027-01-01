@@ -32,6 +32,11 @@ public abstract class TaskPage implements Serializable {
     @EJB
     protected transient WorkflowEJBLocal workflow;
 
+    /** With more properties than this, lists come in pages with a search, and only the chosen ones are offered to tick. */
+    static final int LONG_LIST = 50;
+    /** How many a search adds at most. */
+    static final int FOUND = 20;
+
     private final String type;
     private String task;
     private String id;
@@ -117,6 +122,11 @@ public abstract class TaskPage implements Serializable {
         all.addAll(workflow.getJobProperties(jobId));
         all.forEach(property -> items.put(property.getId(), new SelectItem(property.getId(), Labels.propertyName(property))));
         return items.values().stream().sorted((a, b) -> a.getLabel().compareTo(b.getLabel())).toList();
+    }
+
+    /** Whether a reference has the text in it; spaces and capitals make no difference at the ends. */
+    static boolean matches(String reference, String text) {
+        return text == null || reference.toLowerCase(Locale.ENGLISH).contains(text.trim().toLowerCase(Locale.ENGLISH));
     }
 
     /** The documents to tick: those of the job, and any linked already. */

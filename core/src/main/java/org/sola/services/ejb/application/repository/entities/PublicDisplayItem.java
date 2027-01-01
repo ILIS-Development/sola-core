@@ -27,7 +27,9 @@
  */
 package org.sola.services.ejb.application.repository.entities;
 
-import java.util.ArrayList;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.Date;
 import java.util.List;
 import jakarta.persistence.Column;
@@ -47,6 +49,9 @@ import org.sola.services.ejb.source.repository.entities.Source;
 @Table(name = "public_display_item", schema = "application")
 public class PublicDisplayItem extends AbstractVersionedEntity {
 
+    public static final String READY = "ready";
+    public static final String WITHDRAWN = "withdrawn";
+
     public static final String QUERY_PARAMETER_SERVICE_ID = "serviceId";
     public static final String QUERY_WHERE_BYSERVICEID = "service_id = #{" + QUERY_PARAMETER_SERVICE_ID + "} ";
     @Id
@@ -58,6 +63,8 @@ public class PublicDisplayItem extends AbstractVersionedEntity {
     private String typeCode;
     @Column(name = "nr")
     private String referenceNr;
+    @Column(name = "place")
+    private String place;
     @Column(name = "description")
     private String description;
     @Column(name = "status_code")
@@ -113,6 +120,35 @@ public class PublicDisplayItem extends AbstractVersionedEntity {
         this.referenceNr = referenceNr;
     }
 
+    public String getPlace() {
+        return place;
+    }
+
+    public void setPlace(String place) {
+        this.place = place;
+    }
+
+    /** How the display stands today, from its status and dates. */
+    public DisplayStanding getStanding() {
+        if (WITHDRAWN.equals(statusCode)) {
+            return DisplayStanding.WITHDRAWN;
+        }
+        if (displayFrom == null && displayTo == null) {
+            return DisplayStanding.NO_DATES;
+        }
+        LocalDate today = LocalDate.now();
+        boolean ended = displayTo != null && day(displayTo).isBefore(today);
+        if (!ended && displayFrom != null && day(displayFrom).isAfter(today)) {
+            return DisplayStanding.COMING;
+        }
+        // The dates say that it was displayed, but nobody has confirmed that it was ready
+        return !READY.equals(statusCode) ? DisplayStanding.NOT_READY : ended ? DisplayStanding.ENDED : DisplayStanding.ON_DISPLAY;
+    }
+
+    private static LocalDate day(Date date) {
+        return LocalDate.ofInstant(Instant.ofEpochMilli(date.getTime()), ZoneId.systemDefault());
+    }
+
     public String getDescription() {
         return description;
     }
@@ -164,7 +200,6 @@ public class PublicDisplayItem extends AbstractVersionedEntity {
     }
 
     public List<Source> getSourceList() {
-        sourceList = sourceList == null ? new ArrayList<Source>() : sourceList;
         return sourceList;
     }
 

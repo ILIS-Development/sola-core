@@ -15,6 +15,7 @@ import org.sola.services.ejb.application.businesslogic.InfoRequestEJBLocal;
 import org.sola.services.ejb.application.businesslogic.WorkflowEJBLocal;
 import org.sola.common.RolesConstants;
 import org.sola.services.ejb.application.repository.entities.Application;
+import org.sola.services.ejb.application.repository.entities.ApplicationProperty;
 import org.sola.services.ejb.application.repository.entities.ApplicationStatusType;
 import org.sola.services.ejb.application.repository.entities.InfoRequest;
 import org.sola.services.ejb.application.repository.entities.Service;
@@ -39,11 +40,12 @@ public class JobBean implements Serializable {
 
     /** The tasks that have a page here, and that page. */
     private static final Map<String, String> PAGES = Map.of(RolesConstants.SERVICE_START_NOTIFY, "/notify-list",
-            RolesConstants.SERVICE_START_OBJECTIONS, "/objection-list");
+            RolesConstants.SERVICE_START_OBJECTIONS, "/objection-list", RolesConstants.SERVICE_START_PUBLIC_DISPLAY, "/display-list");
 
     private String id;
     private Application job;
     private List<InfoRequest> requestList;
+    private String propertySearch;
 
     public void load() throws IOException {
         job = applications.getApplication(id);
@@ -148,6 +150,24 @@ public class JobBean implements Serializable {
 
     public List<InfoRequest> getRequests() {
         return requestList;
+    }
+
+    /** The job's properties, or only those with the text searched for in their reference. */
+    public List<ApplicationProperty> getProperties() {
+        return job == null ? List.of() : job.getPropertyList().stream()
+                .filter(property -> TaskPage.matches(Labels.fullName(property.getNameFirstpart(), property.getNameLastpart()), propertySearch)).toList();
+    }
+
+    public boolean isManyProperties() {
+        return job != null && job.getPropertyList().size() > TaskPage.LONG_LIST;
+    }
+
+    public String getPropertySearch() {
+        return propertySearch;
+    }
+
+    public void setPropertySearch(String propertySearch) {
+        this.propertySearch = propertySearch;
     }
 
     public Application getJob() {

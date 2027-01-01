@@ -27,17 +27,18 @@
  */
 package org.sola.services.ejb.application.repository.entities;
 
+import jakarta.persistence.Cacheable;
 import jakarta.persistence.Table;
 import org.sola.services.common.repository.DefaultSorter;
-import org.sola.services.common.repository.entities.AbstractCodeEntity;
 
 /**
  *
  * @author soladev
  */
+@Cacheable(false) // read fresh each time, so that a change to the list counts at once
 @Table(name = "public_display_type", schema = "application")
 @DefaultSorter(sortString = "display_value")
-public class PublicDisplayItemType extends AbstractCodeEntity {
+public class PublicDisplayItemType extends AbstractProtectedCode {
 
     public PublicDisplayItemType() {
         super();

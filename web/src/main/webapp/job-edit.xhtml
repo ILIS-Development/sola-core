@@ -48,7 +48,12 @@
 
       <h2>Properties</h2>
       <h:panelGroup id="properties" layout="block">
-        <p:dataTable id="propertyList" value="#{jobEditBean.form.properties}" var="line" emptyMessage="No properties." size="small">
+        <h:panelGroup layout="block" styleClass="add" rendered="#{jobEditBean.manyProperties}">
+          <div><p:outputLabel for="propertySearch" value="Part of the reference"/><p:inputText id="propertySearch" value="#{jobEditBean.propertySearch}" maxlength="50"/></div>
+          <p:commandButton id="findProperties" value="Show" process="@this propertySearch" update="propertyList" styleClass="ui-button-secondary"/>
+          #{jobEditBean.form.properties.size()} on the job
+        </h:panelGroup>
+        <p:dataTable id="propertyList" value="#{jobEditBean.properties}" var="line" emptyMessage="No properties." size="small" paginator="true" rows="50" paginatorAlwaysVisible="false">
           <p:column headerText="Property">#{line.firstPart} #{line.lastPart}</p:column>
           <p:column headerText="Area (m²)">#{line.area}</p:column>
           <p:column headerText="Value">#{line.value}</p:column>

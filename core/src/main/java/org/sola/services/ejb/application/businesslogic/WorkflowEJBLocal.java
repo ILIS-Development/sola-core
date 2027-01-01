@@ -18,6 +18,9 @@ import org.sola.services.ejb.application.repository.entities.Objection;
 import org.sola.services.ejb.application.repository.entities.ObjectionPeriod;
 import org.sola.services.ejb.application.repository.entities.ObjectionPeriodType;
 import org.sola.services.ejb.application.repository.entities.ObjectionStatus;
+import org.sola.services.ejb.application.repository.entities.PublicDisplayItem;
+import org.sola.services.ejb.application.repository.entities.PublicDisplayItemStatus;
+import org.sola.services.ejb.application.repository.entities.PublicDisplayItemType;
 import org.sola.services.ejb.party.repository.entities.Party;
 import org.sola.services.ejb.search.repository.entities.PartySearchResult;
 
@@ -126,4 +129,18 @@ public interface WorkflowEJBLocal extends AbstractEJBLocal {
     List<ObjectionStatus> getObjectionStatuses(String languageCode);
 
     List<Authority> getAuthorities(String languageCode);
+
+    /** The public displays of the task, by the date they start; those without a date last. */
+    List<PublicDisplayItem> getDisplays(String taskId);
+
+    PublicDisplayItem getDisplay(String taskId, String displayId);
+
+    /** Returns the id. */
+    String saveDisplay(String taskId, DisplayDetails details);
+
+    void removeDisplay(String taskId, String displayId);
+
+    List<PublicDisplayItemType> getDisplayTypes(String languageCode);
+
+    List<PublicDisplayItemStatus> getDisplayStatuses(String languageCode);
 }

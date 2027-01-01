@@ -7,6 +7,7 @@ import jakarta.persistence.OptimisticLockException;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -53,6 +54,10 @@ import org.sola.services.ejb.application.repository.entities.ObjectionPeriodType
 import org.sola.services.ejb.application.repository.entities.ObjectionProperty;
 import org.sola.services.ejb.application.repository.entities.ObjectionStatus;
 import org.sola.services.ejb.application.repository.entities.ObjectionUsesSource;
+import org.sola.services.ejb.application.repository.entities.PublicDisplayItem;
+import org.sola.services.ejb.application.repository.entities.PublicDisplayItemStatus;
+import org.sola.services.ejb.application.repository.entities.PublicDisplayItemType;
+import org.sola.services.ejb.application.repository.entities.PublicDisplayItemUsesSource;
 import org.sola.services.ejb.application.repository.entities.Service;
 import org.sola.services.ejb.application.repository.entities.ServiceStatusType;
 import org.sola.services.ejb.party.businesslogic.PartyEJBLocal;
@@ -78,6 +83,7 @@ public class WorkflowEJB extends AbstractEJB implements WorkflowEJBLocal {
 
     private static final String NOTIFY = RolesConstants.SERVICE_START_NOTIFY;
     private static final String OBJECTIONS = RolesConstants.SERVICE_START_OBJECTIONS;
+    private static final String DISPLAY = RolesConstants.SERVICE_START_PUBLIC_DISPLAY;
     /** Set by the system when someone is asked for information, and when no reply came in time. */
     static final String INFO_REQUESTED = "infoRequested";
     static final String LAPSED = "lapsed";
@@ -119,7 +125,7 @@ public class WorkflowEJB extends AbstractEJB implements WorkflowEJBLocal {
         Map<String, Object> params = params("SELECT application_id FROM application.service WHERE id = #{taskId} AND request_type_code = #{type}");
         params.put(WorkflowSqlProvider.TASK_ID, taskId);
         params.put("type", taskType);
-        return applicationEJB.getApplication(getRepository().getScalar(String.class, params));
+        return applicationEJB.getJobWithoutProperties(getRepository().getScalar(String.class, params));
     }
 
     @Override
@@ -165,7 +171,7 @@ public class WorkflowEJB extends AbstractEJB implements WorkflowEJBLocal {
     }
 
     private Application lodgedJob(String jobId) {
-        Application job = applicationEJB.getApplication(jobId);
+        Application job = applicationEJB.getJobWithoutProperties(jobId);
         if (job == null) {
             throw new SOLAAccessException();
         }
@@ -207,7 +213,7 @@ public class WorkflowEJB extends AbstractEJB implements WorkflowEJBLocal {
     @Override
     @RolesAllowed(RolesConstants.APPLICATION_VIEW_APPS)
     public List<BaUnitBasic> getJobProperties(String jobId) {
-        if (applicationEJB.getApplication(jobId) == null) {
+        if (applicationEJB.getJobWithoutProperties(jobId) == null) {
             return List.of();
         }
         List<String> ids = getRepository().getScalarList(String.class, propertyParams(WorkflowSqlProvider.SELECT_PROPERTY_IDS, jobId));
@@ -620,7 +626,7 @@ public class WorkflowEJB extends AbstractEJB implements WorkflowEJBLocal {
         return getRepository().getCodeList(ObjectionPeriodType.class, languageCode);
     }
 
-    // The objection period, shared by the notification and objection tasks of a job
+    // The objection period, shared by the notification, objection and public display tasks of a job
 
     @Override
     @RolesAllowed(RolesConstants.APPLICATION_VIEW_APPS)
@@ -630,7 +636,7 @@ public class WorkflowEJB extends AbstractEJB implements WorkflowEJBLocal {
     }
 
     @Override
-    @RolesAllowed({RolesConstants.SERVICE_START_NOTIFY, RolesConstants.SERVICE_START_OBJECTIONS})
+    @RolesAllowed({RolesConstants.SERVICE_START_NOTIFY, RolesConstants.SERVICE_START_OBJECTIONS, RolesConstants.SERVICE_START_PUBLIC_DISPLAY})
     public ObjectionPeriod saveObjectionPeriod(String taskId, String taskType, PeriodDetails details) {
         Application job = workableJob(taskId, taskType);
         ObjectionPeriod period = getRepository().getEntity(ObjectionPeriod.class, job.getId());
@@ -857,6 +863,80 @@ public class WorkflowEJB extends AbstractEJB implements WorkflowEJBLocal {
     @Override
     public List<Authority> getAuthorities(String languageCode) {
         return getRepository().getCodeList(Authority.class, languageCode);
+    }
+
+    // Public display
+
+    @Override
+    @RolesAllowed(RolesConstants.APPLICATION_VIEW_APPS)
+    public List<PublicDisplayItem> getDisplays(String taskId) {
+        return records(PublicDisplayItem.class, taskId, DISPLAY).stream()
+                .sorted(Comparator.comparing(PublicDisplayItem::getDisplayFrom, Comparator.nullsLast(Comparator.naturalOrder()))).toList();
+    }
+
+    @Override
+    @RolesAllowed(RolesConstants.APPLICATION_VIEW_APPS)
+    public PublicDisplayItem getDisplay(String taskId, String displayId) {
+        return record(PublicDisplayItem.class, PublicDisplayItem::getServiceId, displayId, taskId, DISPLAY);
+    }
+
+    @Override
+    @RolesAllowed(RolesConstants.SERVICE_START_PUBLIC_DISPLAY)
+    public String saveDisplay(String taskId, DisplayDetails details) {
+        Application job = workableJob(taskId, DISPLAY);
+        boolean isNew = details.id() == null;
+        require(!StringUtility.isEmpty(details.typeCode()) && !StringUtility.isEmpty(details.statusCode()), ClientMessage.CHECK_DISPLAY_NEEDED);
+        require(details.displayTo() == null || details.displayFrom() != null && !details.displayTo().before(details.displayFrom()), ClientMessage.CHECK_DISPLAY_DATES);
+        PublicDisplayItem item = isNew ? new PublicDisplayItem() : current(getDisplay(taskId, details.id()), details.rowVersion());
+        Set<String> documents = offeredDocuments(job, item.getSourceList());
+        if (isNew) {
+            item.setId(generateId());
+            item.setServiceId(taskId);
+        }
+        item.setTypeCode(details.typeCode());
+        item.setReferenceNr(details.nr());
+        item.setPlace(details.place());
+        item.setDisplayFrom(details.displayFrom());
+        item.setDisplayTo(details.displayTo());
+        item.setStatusCode(details.statusCode());
+        item.setDescription(details.description());
+        item.setSourceList(null);
+        touch(item);
+        String id = getRepository().saveEntity(item).getId();
+        link(PublicDisplayItemUsesSource.class, "public_display_item_id", id, PublicDisplayItemUsesSource::getSourceId, target -> {
+            PublicDisplayItemUsesSource link = new PublicDisplayItemUsesSource();
+            link.setPublicDisplayItemId(id);
+            link.setSourceId(target);
+            return link;
+        }, details.documentIds(), documents);
+        if (isNew) {
+            noteDisplays(taskId);
+        }
+        return id;
+    }
+
+    @Override
+    @RolesAllowed(RolesConstants.SERVICE_START_PUBLIC_DISPLAY)
+    public void removeDisplay(String taskId, String displayId) {
+        workableJob(taskId, DISPLAY);
+        PublicDisplayItem item = found(getDisplay(taskId, displayId));
+        item.setSourceList(null);
+        delete(item); // its links go with it
+        noteDisplays(taskId);
+    }
+
+    private void noteDisplays(String taskId) {
+        noteCount(taskId, getDisplays(taskId).size(), "Display Item", "Display Items");
+    }
+
+    @Override
+    public List<PublicDisplayItemType> getDisplayTypes(String languageCode) {
+        return getRepository().getCodeList(PublicDisplayItemType.class, languageCode);
+    }
+
+    @Override
+    public List<PublicDisplayItemStatus> getDisplayStatuses(String languageCode) {
+        return getRepository().getCodeList(PublicDisplayItemStatus.class, languageCode);
     }
 
     // Helpers

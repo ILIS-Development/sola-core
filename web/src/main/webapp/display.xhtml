@@ -1,0 +1,30 @@
+<ui:composition template="/WEB-INF/page.xhtml" xmlns:ui="jakarta.faces.facelets" xmlns:h="jakarta.faces.html" xmlns:f="jakarta.faces.core" xmlns:p="primefaces">
+  <ui:define name="title">Public display</ui:define>
+  <ui:define name="content">
+    <f:metadata><f:viewParam name="task" value="#{displayBean.task}"/><f:viewParam name="id" value="#{displayBean.id}"/><f:viewAction action="#{displayBean.load}"/></f:metadata>
+    <p><h:link id="back" outcome="/job" value="Job #{displayBean.jobNr}"><f:param name="id" value="#{displayBean.jobId}"/></h:link> &#8250; <h:link id="all" outcome="/display-list" value="All displays"><f:param name="task" value="#{displayBean.task}"/></h:link></p>
+    <h1>#{displayBean.heading}</h1>
+    <p:outputPanel id="readOnly" rendered="#{!displayBean.workable}">This task cannot be changed now. To work on it, it has to be started on a lodged job, and you need the role for it.</p:outputPanel>
+    <h:form id="display" autocomplete="off">
+      <p:messages id="messages"/>
+      <div class="fields">
+        <div><p:outputLabel for="type" value="Kind of display *"/><p:selectOneMenu id="type" value="#{displayBean.type}" disabled="#{!displayBean.workable}"><f:selectItem itemLabel="Choose..." itemValue=""/><f:selectItems value="#{displayBean.types}"/></p:selectOneMenu></div>
+        <div><p:outputLabel for="place" value="Place or publication"/><p:inputText id="place" value="#{displayBean.place}" maxlength="255" disabled="#{!displayBean.workable}"/></div>
+        <div><p:outputLabel for="nr" value="Reference"/><p:inputText id="nr" value="#{displayBean.nr}" maxlength="50" disabled="#{!displayBean.workable}"/></div>
+        <div><p:outputLabel for="from" value="Display from"/><p:datePicker id="from" value="#{displayBean.from}" pattern="dd/MM/yyyy" timeZone="#{labels.timeZone}" showIcon="true" showOnFocus="false" disabled="#{!displayBean.workable}" converterMessage="The date must look like 31/12/2026."/></div>
+        <div><p:outputLabel for="to" value="Display to"/><p:datePicker id="to" value="#{displayBean.to}" pattern="dd/MM/yyyy" timeZone="#{labels.timeZone}" showIcon="true" showOnFocus="false" disabled="#{!displayBean.workable}" converterMessage="The date must look like 31/12/2026."/></div>
+        <div><p:outputLabel for="status" value="Status *"/><p:selectOneMenu id="status" value="#{displayBean.status}" disabled="#{!displayBean.workable}"><f:selectItems value="#{displayBean.statuses}"/></p:selectOneMenu></div>
+      </div>
+      <p>For something published on one day, such as a gazette notice, fill in the same date twice. Without a second date the display goes on until you fill one in.</p>
+      <div class="fields wide"><div><p:outputLabel for="description" value="Comments"/><h:inputTextarea id="description" value="#{displayBean.description}" rows="4" disabled="#{!displayBean.workable}"/></div></div>
+      <h2>Documents</h2>
+      <p>Such as the notice itself, the gazette page, or a photo of the noticeboard.</p>
+      <h:outputText value="The job has no documents. Add them on the job first, then tick them here." rendered="#{empty displayBean.documentItems}"/>
+      <h:selectManyCheckbox id="documents" value="#{displayBean.documents}" layout="pageDirection" styleClass="ticks" disabled="#{!displayBean.workable}" rendered="#{!empty displayBean.documentItems}"><f:selectItems value="#{displayBean.documentItems}"/></h:selectManyCheckbox>
+      <div class="actions">
+        <p:commandButton id="save" value="Save" action="#{displayBean.save}" ajax="false" rendered="#{displayBean.workable}"/>
+        <h:link value="#{displayBean.workable ? 'Cancel' : 'Back to the list'}" outcome="/display-list"><f:param name="task" value="#{displayBean.task}"/></h:link>
+      </div>
+    </h:form>
+  </ui:define>
+</ui:composition>

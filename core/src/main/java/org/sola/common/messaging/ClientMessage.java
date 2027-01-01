@@ -380,6 +380,10 @@ public class ClientMessage {
     public static final String CHECK_CODE_PROTECTED = CHECK + "158";
     /** clichck159 - Choose the property the objection is about. Each objection is about one property; record a separate one for each other property. */
     public static final String CHECK_OBJECTION_PROPERTY = CHECK + "159";
+    /** clichck160 - Choose what kind of display it is, and its status. */
+    public static final String CHECK_DISPLAY_NEEDED = CHECK + "160";
+    /** clichck161 - Fill in both dates or only the first. The display cannot end before it starts. */
+    public static final String CHECK_DISPLAY_DATES = CHECK + "161";
     /** clichck110 - Only a lodged job can be changed. */
     public static final String CHECK_APP_NOT_EDITABLE = CHECK + "110";
     /**

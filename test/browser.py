@@ -1,5 +1,5 @@
 """Real-browser check (Chrome) of login, job search, opening a job and logging out.
-If the job has notification and objection tasks that are not started yet, those are tried too, which leaves records on the job: use a throwaway one.
+If the job has notification, objection and public display tasks that are not started yet, those are tried too, which leaves records on the job: use a throwaway one.
 Usage: SOLA_TEST_PASSWORD=... browser.py <base url> <user> <job number> <folder for screenshots> [name of a process with a usual period of 30 days]"""
 import base64,json,os,socket,struct,subprocess,sys,tempfile,time,urllib.request
 class CDP:
@@ -128,6 +128,14 @@ try:
         t('with the reply the job goes on',wait("document.body.innerText.includes('The reply is recorded')&&document.getElementById('infoRequests').textContent.includes('Answered')"),c.js('document.body.innerText')[:400]); bad+=c.js('blocked')
         c.cmd('Page.navigate',url=base+'/code-lists.xhtml?list=EMAIL_TEMPLATE'); wait(el('codes:message')+'!=null'); t('every box for a template is directly under its label',c.js(labels_ok)); shot('19-templates')
         c.cmd('Page.navigate',url=base+'/code-lists.xhtml?list=INFO_REQUEST'); wait(el('codes:name')+'!=null'); c.js("[...document.querySelectorAll('[id=\"codes:entries\"] button')][0].click()"); wait("document.body.innerText.includes('Change Correction')"); c.js("window.asked=0;window.confirm=()=>{asked++;return false}"); click('codes:save'); time.sleep(1); t('a protected entry asks first',c.js('window.asked')==1); shot('20-protected'); bad+=c.js('blocked')
+        # Public display, if the job has that task
+        c.cmd('Page.navigate',url=job); wait(task('Objections')+'!=null')
+        if c.js(f"{task('Public Display')}!=null"):
+            tab=lambda:(c.cmd('Input.dispatchKeyEvent',type='keyDown',key='Tab',code='Tab',windowsVirtualKeyCode=9),time.sleep(.4)); soon=time.strftime('%d/%m/%Y',time.localtime(time.time()+864000))
+            c.js(button(task('Public Display'),'Start')+'.click()'); t('Start opens the public displays',wait(el('displays:add')+'!=null')); bad+=c.js('blocked'); click('displays:add'); t('its button opens the form',wait(el('display:place')+'!=null')); t('every box for a display is directly under its label',c.js(labels_ok))
+            choose('display:type','Noticeboard or poster'); type_('display:place','Browser test office'); type_('display:from_input',time.strftime('%d/%m/%Y')); tab(); type_('display:to_input',soon); tab(); choose('display:status','Ready'); shot('21-display'); bad+=c.js('blocked'); click('display:save')
+            t('the display is listed, on display now',wait("document.getElementById('displays:list')!=null&&/Browser test office.*On display now/s.test(document.getElementById('displays:list').textContent)"),c.js('document.body.innerText')[:400]); shot('22-displays'); bad+=c.js('blocked')
+            c.js(button("document.querySelector('[id=\"displays:list\"] tbody tr')",'Start objections on this date')+'.click()'); t('its date is filled in for the objection period',wait("document.body.innerText.includes('Nothing is saved yet')&&"+el('period:start_input')+".value=="+json.dumps(time.strftime('%d/%m/%Y')))); shot('23-period'); bad+=c.js('blocked')
         c.cmd('Page.navigate',url=job); wait(task('Objections')+'!=null'); c.js("window.asked=0;window.confirm=()=>{asked++;return false}"); c.js(button(task('Objections'),'Complete')+'.click()'); time.sleep(1); t('Complete asks first',c.js('window.asked')==1 and c.js(button(task('Objections'),'Complete')+'!=null'))
         c.js("window.confirm=()=>true"); c.js(button(task('Objections'),'Complete')+'.click()'); t('the task is completed',wait(button(task('Objections'),'Reopen')+'!=null')); t('with a warning, as the objection is not settled',c.js("document.body.innerText.includes('not settled yet: 1 of 1.')")); shot('14-warning'); bad+=c.js('blocked')
     click('session:logout'); t('logging out returns to the login page',wait(el('login:go')+'!=null'))

@@ -6,6 +6,7 @@ import org.sola.services.ejb.application.repository.entities.InfoRequestType;
 import org.sola.services.ejb.application.repository.entities.NotifyMethod;
 import org.sola.services.ejb.application.repository.entities.NotifyProof;
 import org.sola.services.ejb.application.repository.entities.ObjectionPeriodType;
+import org.sola.services.ejb.application.repository.entities.PublicDisplayItemType;
 
 /** The code lists that can be edited on screen. */
 public enum CodeList {
@@ -14,7 +15,8 @@ public enum CodeList {
     NOTICE_PROOF("Proof of service", NotifyProof.class),
     OBJECTION_PERIOD("Objection periods, by process", ObjectionPeriodType.class),
     INFO_REQUEST("Requests for information, with the time to reply", InfoRequestType.class),
-    EMAIL_TEMPLATE("Email templates", EmailTemplate.class);
+    EMAIL_TEMPLATE("Email templates", EmailTemplate.class),
+    DISPLAY_TYPE("Public display, kinds", PublicDisplayItemType.class);
 
     private final String label;
     private final Class<? extends AbstractProtectedCode> type;

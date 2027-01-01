@@ -18,7 +18,7 @@
         <div class="fields"><div><p:outputLabel for="property" value="The property objected about *"/>
           <p:selectOneMenu id="property" value="#{objectionBean.property}" disabled="#{!objectionBean.workable}" filter="true" filterMatchMode="contains"><f:selectItem itemLabel="Choose..." itemValue=""/><f:selectItems value="#{objectionBean.propertyItems}"/><p:ajax listener="#{objectionBean.chooseProperty}" process="@this" update="holders"/></p:selectOneMenu></div></div>
         <h:panelGroup layout="block" styleClass="add" rendered="#{objectionBean.workable and objectionBean.looking}">
-          <div><p:outputLabel for="propertySearch" value="Not in the list? Reference, or owner's name"/><p:inputText id="propertySearch" value="#{objectionBean.propertySearch}" maxlength="100"/></div>
+          <div><p:outputLabel for="propertySearch" value="#{objectionBean.manyProperties ? 'Too many on this job to list. Reference, or name of an owner' : 'Not in the list? Reference, or name of an owner'}"/><p:inputText id="propertySearch" value="#{objectionBean.propertySearch}" maxlength="100"/></div>
           <p:commandButton id="findProperty" value="Find property" action="#{objectionBean.findProperty}" process="@this propertySearch property" update="about" styleClass="ui-button-secondary"/>
           <h:outputText id="searchResult" value="#{objectionBean.searchResult}"/>
         </h:panelGroup>

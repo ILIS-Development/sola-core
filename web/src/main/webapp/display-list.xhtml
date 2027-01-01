@@ -1,0 +1,30 @@
+<ui:composition template="/WEB-INF/page.xhtml" xmlns:ui="jakarta.faces.facelets" xmlns:h="jakarta.faces.html" xmlns:f="jakarta.faces.core" xmlns:p="primefaces">
+  <ui:define name="title">Public display</ui:define>
+  <ui:define name="content">
+    <f:metadata><f:viewParam name="task" value="#{displayListBean.task}"/><f:viewAction action="#{displayListBean.load}"/></f:metadata>
+    <p><h:link id="back" outcome="/job" value="Job #{displayListBean.jobNr}"><f:param name="id" value="#{displayListBean.jobId}"/></h:link></p>
+    <h1>Public display</h1>
+    <p:outputPanel id="readOnly" rendered="#{!displayListBean.workable}">This task cannot be changed now. To work on it, it has to be started on a lodged job, and you need the role for it.</p:outputPanel>
+    <ui:include src="/WEB-INF/period.xhtml"><ui:param name="bean" value="#{displayListBean}"/></ui:include>
+    <h2>Displays</h2>
+    <h:form id="displays">
+      <p:messages id="messages"/>
+      <p:outputPanel styleClass="actions" rendered="#{displayListBean.workable}"><p:linkButton id="add" outcome="/display" value="Record a display"><f:param name="task" value="#{displayListBean.task}"/></p:linkButton> One for each place, as dates and proof can differ.</p:outputPanel>
+      <p><h:outputText id="unfinished" value="#{displayListBean.unfinished} of #{displayListBean.items.size()} not finished yet." rendered="#{!empty displayListBean.items}"/></p>
+      <p:dataTable id="list" value="#{displayListBean.items}" var="r" emptyMessage="No displays recorded yet." size="small" paginator="true" rows="50" paginatorAlwaysVisible="false">
+        <p:column headerText="Kind"><h:link outcome="/display" value="#{labels.displayType(r.typeCode)}"><f:param name="task" value="#{displayListBean.task}"/><f:param name="id" value="#{r.id}"/></h:link></p:column>
+        <p:column headerText="Place or publication">#{r.place}</p:column>
+        <p:column headerText="Reference">#{r.referenceNr}</p:column>
+        <p:column headerText="From"><h:outputText value="#{r.displayFrom}"><f:convertDateTime pattern="d MMM yyyy" timeZone="#{labels.timeZone}"/></h:outputText></p:column>
+        <p:column headerText="To"><h:outputText value="#{r.displayTo}"><f:convertDateTime pattern="d MMM yyyy" timeZone="#{labels.timeZone}"/></h:outputText></p:column>
+        <p:column headerText="Status">#{labels.displayStatus(r.statusCode)}</p:column>
+        <p:column headerText="Today">#{r.standing.label}</p:column>
+        <p:column headerText="Documents">#{r.sourceList == null ? 0 : r.sourceList.size()}</p:column>
+        <p:column headerText="" rendered="#{displayListBean.workable}">
+          <p:commandButton value="Start objections on this date" rendered="#{r.displayFrom != null}" action="#{displayListBean.usePeriodStart(r)}" ajax="false" immediate="true" styleClass="ui-button-secondary"/>
+          <p:commandButton value="Delete" rendered="#{true}" action="#{displayListBean.remove(r.id)}" ajax="false" immediate="true" styleClass="ui-button-secondary" onclick="if (!confirm('Delete this display? If it was planned but not done, change its status to Withdrawn instead.')) return false;"/>
+        </p:column>
+      </p:dataTable>
+    </h:form>
+  </ui:define>
+</ui:composition>

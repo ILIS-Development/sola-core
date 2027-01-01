@@ -68,6 +68,7 @@ public class ObjectionBean extends TaskPage {
     private String property;
     private String savedProperty;
     private String severalProperties;
+    private boolean manyProperties;
     private String propertySearch;
     private String searchResult;
     private String from;
@@ -107,7 +108,11 @@ public class ObjectionBean extends TaskPage {
         person = new PersonChoice(external());
         List<BaUnitBasic> linked = objection == null ? null : objection.getPropertyList();
         List<Source> attached = objection == null ? null : objection.getSourceList();
-        propertyItems(linked).forEach(item -> propertyItems.put((String) item.getValue(), item));
+        List<SelectItem> all = propertyItems(linked);
+        manyProperties = all.size() > LONG_LIST;
+        Set<String> chosen = linked == null ? Set.of() : linked.stream().map(BaUnitBasic::getId).collect(Collectors.toSet());
+        all.stream().filter(item -> !manyProperties || item.getValue().equals(startProperty) || chosen.contains((String) item.getValue()))
+                .forEach(item -> propertyItems.put((String) item.getValue(), item));
         documentItems = documentItems(job, attached, labels);
         objectionPeriod = workflow.getObjectionPeriod(getTask(), RolesConstants.SERVICE_START_OBJECTIONS);
         if (objection != null) {
@@ -158,7 +163,7 @@ public class ObjectionBean extends TaskPage {
                 propertyItems.put(property, new SelectItem(property, known.get(0).getProperty()));
             }
         }
-        if (property == null && propertyItems.size() == 1) {
+        if (property == null && !manyProperties && propertyItems.size() == 1) {
             property = propertyItems.keySet().iterator().next();
         }
     }
@@ -248,6 +253,11 @@ public class ObjectionBean extends TaskPage {
 
     private String here(String objectionId) {
         return page("objection") + "&id=" + objectionId;
+    }
+
+    /** The job has too many properties to choose from a list, so they are searched for. */
+    public boolean isManyProperties() {
+        return manyProperties;
     }
 
     public void findPerson() {

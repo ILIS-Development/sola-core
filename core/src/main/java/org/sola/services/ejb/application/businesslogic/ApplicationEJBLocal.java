@@ -53,6 +53,12 @@ public interface ApplicationEJBLocal extends AbstractEJBLocal {
     Application getApplication(String id);
 
     /**
+     * The same job with the same checks, but with an empty list of properties, for when only the job itself is needed: a job can have thousands. Never
+     * save the result.
+     */
+    Application getJobWithoutProperties(String id);
+
+    /**
      * See {@linkplain ApplicationEJB#createApplication(org.sola.services.ejb.application.repository.entities.Application, String)
      * ApplicationEJB.createApplication}.
      */

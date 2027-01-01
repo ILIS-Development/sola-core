@@ -40,17 +40,24 @@
     </h:form>
     <p><h:link id="ask" outcome="/request" value="Ask for information or corrections" rendered="#{jobBean.askable}"><f:param name="job" value="#{jobBean.id}"/></h:link></p>
     <h2>Properties</h2>
-    <p:dataTable id="properties" value="#{jobBean.job.propertyList}" var="r" emptyMessage="No properties." size="small">
-      <p:column headerText="Property">#{r.nameFirstpart} #{r.nameLastpart}</p:column>
-      <p:column headerText="Area">#{r.area}</p:column>
-      <p:column headerText="Locality">#{r.locality}</p:column>
-      <p:column headerText="Manager">#{r.propertyManager}</p:column>
-    </p:dataTable>
-    <h2>Parcels</h2>
-    <p:dataTable id="parcels" value="#{jobBean.job.cadastreObjectList}" var="r" emptyMessage="No parcels." size="small">
-      <p:column headerText="Parcel">#{r.nameFirstpart} #{r.nameLastpart}</p:column>
-      <p:column headerText="Description">#{r.description}</p:column>
-    </p:dataTable>
+    <h:form id="land">
+      <h:panelGroup layout="block" styleClass="add" rendered="#{jobBean.manyProperties}">
+        <div><p:outputLabel for="propertySearch" value="Part of the reference"/><p:inputText id="propertySearch" value="#{jobBean.propertySearch}" maxlength="50"/></div>
+        <p:commandButton id="findProperties" value="Show" process="@form" update="count properties" styleClass="ui-button-secondary"/>
+        <h:outputText id="count" value="#{jobBean.properties.size()} of #{jobBean.job.propertyList.size()}"/>
+      </h:panelGroup>
+      <p:dataTable id="properties" value="#{jobBean.properties}" var="r" emptyMessage="No properties." size="small" paginator="true" rows="50" paginatorAlwaysVisible="false">
+        <p:column headerText="Property">#{r.nameFirstpart} #{r.nameLastpart}</p:column>
+        <p:column headerText="Area">#{r.area}</p:column>
+        <p:column headerText="Locality">#{r.locality}</p:column>
+        <p:column headerText="Manager">#{r.propertyManager}</p:column>
+      </p:dataTable>
+      <h2>Parcels</h2>
+      <p:dataTable id="parcels" value="#{jobBean.job.cadastreObjectList}" var="r" emptyMessage="No parcels." size="small" paginator="true" rows="50" paginatorAlwaysVisible="false">
+        <p:column headerText="Parcel">#{r.nameFirstpart} #{r.nameLastpart}</p:column>
+        <p:column headerText="Description">#{r.description}</p:column>
+      </p:dataTable>
+    </h:form>
     <h2>Documents</h2>
     <h:form id="docs">
       <p:dataTable id="documents" value="#{jobBean.job.sourceList}" var="r" emptyMessage="No documents." size="small">
