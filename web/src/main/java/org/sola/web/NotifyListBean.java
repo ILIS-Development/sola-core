@@ -13,13 +13,12 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
-import java.util.stream.Stream;
 import org.sola.common.RolesConstants;
 import org.sola.common.SOLAException;
 import org.sola.common.messaging.ClientMessage;
 import org.sola.services.ejb.application.businesslogic.EmailDetails;
 import org.sola.services.ejb.application.businesslogic.EmailOutcome;
-import org.sola.services.ejb.application.businesslogic.NoticeText;
+import org.sola.services.ejb.application.businesslogic.TemplateUse;
 import org.sola.services.ejb.application.repository.entities.Application;
 import org.sola.services.ejb.application.repository.entities.Notify;
 import org.sola.services.ejb.application.repository.entities.NotifyAttempt;
@@ -43,9 +42,7 @@ public class NotifyListBean extends TaskPage {
     private Map<String, Boolean> ticks = new HashMap<>();
     private AttemptForm attempt;
     private boolean emailOn;
-    private String subject;
-    private String message;
-    private String attachment;
+    private EmailForm email;
 
     public NotifyListBean() {
         super(RolesConstants.SERVICE_START_NOTIFY);
@@ -59,6 +56,7 @@ public class NotifyListBean extends TaskPage {
             served = workflow.countPeopleServed(getTask());
             attempts = workflow.getAttempts(getTask(), people.stream().map(Notify::getId).toList());
             emailOn = workflow.isEmailOn();
+            email = new EmailForm(TemplateUse.NOTICE, workflow.getEmailTemplates(TemplateUse.NOTICE, Labels.LANGUAGE));
             attempt = new AttemptForm(true, workflow, documentItems(job, null, labels));
         }
     }
@@ -98,7 +96,7 @@ public class NotifyListBean extends TaskPage {
     /** Sends an email to everyone ticked on this page of the list. */
     public String send() {
         return attempt(() -> {
-            EmailOutcome outcome = workflow.sendEmails(getTask(), ticked(), new EmailDetails(subject, message, attachment));
+            EmailOutcome outcome = workflow.sendEmails(getTask(), ticked(), new EmailDetails(email.getSubject(), email.getMessage(), email.getAttachment()));
             int queued = outcome.queued().size();
             if (queued > 0) {
                 tell(queued == 1 ? "1 email will be sent shortly." : queued + " emails will be sent shortly.");
@@ -121,37 +119,12 @@ public class NotifyListBean extends TaskPage {
         return people.stream().filter(person -> ids.contains(person.getId())).map(person -> labels.person(person.getParty())).collect(Collectors.joining(", "));
     }
 
-    /** The fields an email can have, as they are typed. Here because a page would try to work them out. */
-    public String getFields() {
-        return Stream.of(NoticeText.NAME, NoticeText.JOB, NoticeText.CLOSING_DATE).map(field -> "#{" + field + "}").collect(Collectors.joining(", "));
-    }
-
     public boolean isEmailOn() {
         return emailOn;
     }
 
-    public String getSubject() {
-        return subject;
-    }
-
-    public void setSubject(String subject) {
-        this.subject = subject;
-    }
-
-    public String getMessage() {
-        return message;
-    }
-
-    public void setMessage(String message) {
-        this.message = message;
-    }
-
-    public String getAttachment() {
-        return attachment;
-    }
-
-    public void setAttachment(String attachment) {
-        this.attachment = attachment;
+    public EmailForm getEmail() {
+        return email;
     }
 
     /** The latest attempt for a person, in a few words. */

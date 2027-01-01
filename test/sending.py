@@ -157,7 +157,7 @@ try:
     send(work, 2, message='Dear #{nmae}')
     check('an unknown field is refused', 'field that is unknown' in work.text and queued() == '0', work.text[-300:])
     send(work, 1, 2, message='Until #{closingDate}')
-    check('so is a field without a value, for everybody', 'field that is unknown' in work.text and queued() == '0' and result(1) == '')
+    check('so is a field without a value, for everybody', '"closingDate" has no value here' in work.text and queued() == '0' and result(1) == '')
     send(work, 2, attachment_input=doc + 'x')
     check('a document without a file is refused', 'no file that can be sent' in work.text and queued() == '0', work.text[-300:])
     send(work, 2, attachment_input='not-offered')

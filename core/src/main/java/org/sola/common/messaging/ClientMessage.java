@@ -338,7 +338,7 @@ public class ClientMessage {
     public static final String CHECK_EMAIL_TEXT = CHECK + "137";
     /** clichck138 - That document has no file that can be sent. */
     public static final String CHECK_EMAIL_FILE = CHECK + "138";
-    /** clichck139 - The text has a field that is unknown, or that has no value on this job. Check the words between #{ and }. */
+    /** clichck139 - The text has a field that is unknown: "{0}". Check the words between curly brackets. */
     public static final String CHECK_EMAIL_FIELD = CHECK + "139";
     /** clichck140 - The subject is too long. */
     public static final String CHECK_EMAIL_SUBJECT = CHECK + "140";
@@ -352,6 +352,32 @@ public class ClientMessage {
     public static final String CHECK_EMAIL_PASSWORD = CHECK + "144";
     /** clichck145 - The password cannot be saved: the application was started without a key to encrypt it with. */
     public static final String CHECK_EMAIL_KEY = CHECK + "145";
+    /** clichck146 - The field "{0}" has no value here. Fill that in first, or take the field out of the text. */
+    public static final String CHECK_EMAIL_FIELD_EMPTY = CHECK + "146";
+    /** clichck147 - Choose who is asked, what kind of request it is and how you ask, and write what is needed. */
+    public static final String CHECK_REQUEST_DETAILS = CHECK + "147";
+    /** clichck148 - Fill in the last day to reply. It has to be today or later. */
+    public static final String CHECK_REQUEST_DATE = CHECK + "148";
+    /** clichck149 - This request is closed already. */
+    public static final String CHECK_REQUEST_CLOSED = CHECK + "149";
+    /** clichck150 - This person has no valid email address in their record. Add one there, or ask in another way. */
+    public static final String CHECK_REQUEST_ADDRESS = CHECK + "150";
+    /** clichck151 - This person was asked already, and has still to reply. */
+    public static final String CHECK_REQUEST_ASKED = CHECK + "151";
+    /** clichck152 - "Waiting for information" and "Lapsed" are set by a request for information. While a reply is awaited, record the reply or cancel the request first. */
+    public static final String CHECK_REQUEST_STATUS = CHECK + "152";
+    /** clichck153 - Someone else who was asked about this objection has still to reply. Record that reply or cancel that request first. */
+    public static final String CHECK_REQUEST_OTHERS = CHECK + "153";
+    /** clichck154 - Information was asked for on this objection, so it cannot be deleted. Change its status instead. */
+    public static final String CHECK_REQUEST_KEPT = CHECK + "154";
+    /** clichck155 - Write what the reply was. */
+    public static final String CHECK_REQUEST_REPLY = CHECK + "155";
+    /** clichck156 - This objection is settled. Change its status first, then ask. */
+    public static final String CHECK_REQUEST_SETTLED = CHECK + "156";
+    /** clichck157 - Choose where the text is used, and fill in the subject and the message. */
+    public static final String CHECK_TEMPLATE = CHECK + "157";
+    /** clichck158 - This entry is protected, as deadlines or the system itself depend on it. Changing it, or its protection, needs the role "Admin - Protected Reference Data". */
+    public static final String CHECK_CODE_PROTECTED = CHECK + "158";
     /** clichck110 - Only a lodged job can be changed. */
     public static final String CHECK_APP_NOT_EDITABLE = CHECK + "110";
     /**

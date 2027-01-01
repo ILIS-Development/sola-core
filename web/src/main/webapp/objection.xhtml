@@ -51,6 +51,12 @@
         <div class="actions"><p:commandButton id="add" value="Add this person" action="#{objectionBean.addObjector}" ajax="false" styleClass="ui-button-secondary"/></div>
       </ui:fragment>
     </h:form>
+    <h2>Requests for information</h2>
+    <h:form id="infoRequests">
+      <ui:include src="/WEB-INF/request-list.xhtml"><ui:param name="list" value="#{objectionBean.requests}"/><ui:param name="all" value="#{false}"/><ui:param name="one" value="#{true}"/></ui:include>
+      <p><h:link id="ask" outcome="/request" value="Ask an objector for information" rendered="#{objectionBean.askable}"><f:param name="task" value="#{objectionBean.task}"/><f:param name="objection" value="#{objectionBean.id}"/></h:link>
+      <h:outputText value="Add an objector first, then you can ask them for information." rendered="#{objectionBean.workable and empty objectionBean.objectors}"/></p>
+    </h:form>
     <h2>Timeline</h2>
     <h:form id="timeline">
       <p:dataTable id="list" value="#{objectionBean.comments}" var="r" emptyMessage="Nothing recorded yet." size="small">

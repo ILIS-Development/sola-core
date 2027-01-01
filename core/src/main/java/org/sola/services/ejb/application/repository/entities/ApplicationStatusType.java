@@ -44,6 +44,7 @@ import org.sola.services.common.repository.entities.AbstractCodeEntity;
 public class ApplicationStatusType extends AbstractCodeEntity {
 
     public static final String LODGED = "lodged";
+    public static final String REQUISITIONED = "requisitioned";
     public static final String APPROVED = "approved";
     public static final String REJECTED = "rejected";
     public static final String ANNULLED = "annulled";

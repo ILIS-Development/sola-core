@@ -125,6 +125,9 @@ public interface SystemEJBLocal extends AbstractEJBLocal {
      */
     List<BrValidation> getBrForPublicDisplay();
 
+    /** The rules checked before a job or objection lapses for want of a reply. */
+    List<BrValidation> getBrForInfoRequest();
+
     /**
      * See {@linkplain SystemEJB#checkRuleGetResultSingle(java.lang.String, java.util.HashMap)
      * SystemEJB.checkRuleGetResultSingle

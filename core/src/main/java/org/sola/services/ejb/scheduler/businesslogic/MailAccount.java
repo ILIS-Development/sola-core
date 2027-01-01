@@ -2,8 +2,9 @@ package org.sola.services.ejb.scheduler.businesslogic;
 
 import java.io.Serializable;
 
-/** The account emails are sent with. The user is empty if the mail server needs no login. The password is only filled in to change it: a saved one is never given back. */
-public record MailAccount(String host, Integer port, Security security, String senderAddress, String senderName, String user, String password) implements Serializable {
+/** The account emails are sent with. The user is empty if the mail server needs no login. The password is only filled in to change it: a saved one is never given back.
+ * The contact is how people can reach the office, for use in emails. */
+public record MailAccount(String host, Integer port, Security security, String senderAddress, String senderName, String user, String password, String contact) implements Serializable {
 
     /** How the connection is encrypted. If the mail server does not do it, nothing is sent. */
     public enum Security {

@@ -8,11 +8,14 @@ import java.io.IOException;
 import java.io.Serializable;
 import java.util.List;
 import org.sola.common.RolesConstants;
-import org.sola.services.common.repository.entities.AbstractCodeEntity;
+import org.sola.services.ejb.application.businesslogic.CodeEntry;
 import org.sola.services.ejb.application.businesslogic.CodeList;
 import org.sola.services.ejb.application.businesslogic.CodeListEJBLocal;
+import org.sola.services.ejb.application.businesslogic.TemplateUse;
+import org.sola.services.ejb.application.repository.entities.AbstractPeriodType;
+import org.sola.services.ejb.application.repository.entities.AbstractProtectedCode;
+import org.sola.services.ejb.application.repository.entities.EmailTemplate;
 import org.sola.services.ejb.application.repository.entities.ObjectionPeriod;
-import org.sola.services.ejb.application.repository.entities.ObjectionPeriodType;
 
 /** Looking after code lists, for users with the role Web Admin asks for: code-lists.xhtml?list=... */
 @Named
@@ -23,14 +26,19 @@ public class CodeListsBean implements Serializable {
     private transient CodeListEJBLocal lists;
 
     private CodeList list = CodeList.NOTICE_MEANS;
-    private List<? extends AbstractCodeEntity> entries;
+    private List<? extends AbstractProtectedCode> entries;
     private boolean changing;
     private String code;
     private String name;
     private String description;
     private boolean active = true;
+    private boolean locked;
+    private boolean wasLocked;
     private Integer length;
     private String unit = ObjectionPeriod.DAY;
+    private TemplateUse use;
+    private String subject;
+    private String message;
 
     public void load() throws IOException {
         if (!TaskPage.external().isUserInRole(RolesConstants.ADMIN_MANAGE_REFDATA)) {
@@ -45,40 +53,104 @@ public class CodeListsBean implements Serializable {
         return "/code-lists.xhtml?faces-redirect=true&list=" + list;
     }
 
-    public void edit(AbstractCodeEntity entry) {
+    public void edit(AbstractProtectedCode entry) {
         changing = true;
         code = entry.getCode();
         name = entry.getDisplayValue();
         description = entry.getDescription();
         active = "c".equals(entry.getStatus());
-        if (entry instanceof ObjectionPeriodType type) {
+        locked = wasLocked = entry.isLocked();
+        if (entry instanceof AbstractPeriodType type) {
             length = type.getPeriodLength();
             unit = type.getLengthUnit();
+        }
+        if (entry instanceof EmailTemplate template) {
+            use = TemplateUse.valueOf(template.getUseCode());
+            subject = template.getSubject();
+            message = template.getBody();
         }
     }
 
     public String save() {
         return TaskPage.attempt(() -> {
-            lists.saveEntry(list, !changing, code, name, description, active, length, unit, Labels.LANGUAGE);
+            lists.saveEntry(list, new CodeEntry(!changing, code, name, description, active, locked, length, unit, use, subject, message), Labels.LANGUAGE);
             TaskPage.tell("Saved.");
             return show();
         });
     }
 
     public boolean isPeriods() {
-        return list == CodeList.OBJECTION_PERIOD;
+        return list == CodeList.OBJECTION_PERIOD || list == CodeList.INFO_REQUEST;
+    }
+
+    public boolean isTemplates() {
+        return list == CodeList.EMAIL_TEMPLATE;
+    }
+
+    public TemplateUse[] getUses() {
+        return TemplateUse.values();
+    }
+
+    public String useLabel(String useCode) {
+        return TemplateUse.valueOf(useCode).getLabel();
+    }
+
+    public String fields(TemplateUse where) {
+        return EmailForm.fields(where);
+    }
+
+    public TemplateUse getUse() {
+        return use;
+    }
+
+    public void setUse(TemplateUse use) {
+        this.use = use;
+    }
+
+    public String getSubject() {
+        return subject;
+    }
+
+    public void setSubject(String subject) {
+        this.subject = subject;
+    }
+
+    public String getMessage() {
+        return message;
+    }
+
+    public void setMessage(String message) {
+        this.message = message;
     }
 
     public CodeList[] getLists() {
         return CodeList.values();
     }
 
-    public List<? extends AbstractCodeEntity> getEntries() {
+    public List<? extends AbstractProtectedCode> getEntries() {
         return entries;
     }
 
     public boolean isChanging() {
         return changing;
+    }
+
+    /** Only a hint for the page; the server checks it again. */
+    public boolean isGuardian() {
+        return TaskPage.external().isUserInRole(RolesConstants.ADMIN_MANAGE_PROTECTED);
+    }
+
+    /** Asks before a protected entry is changed. */
+    public String getQuestion() {
+        return wasLocked ? "if (!confirm('This entry is protected, as deadlines or the system itself depend on it. Change it all the same?')) return false;" : "";
+    }
+
+    public boolean isLocked() {
+        return locked;
+    }
+
+    public void setLocked(boolean locked) {
+        this.locked = locked;
     }
 
     public boolean isActive() {

@@ -31,9 +31,11 @@ public class MailAccountEJB extends AbstractEJB implements MailAccountEJBLocal {
     private static final String PASSWORD = "email-server-password";
     private static final String ADDRESS = "email-sender-address";
     private static final String NAME = "email-sender-name";
+    private static final String CONTACT = "email-office-contact";
     private static final Map<String, String> DESCRIPTIONS = Map.of(HOST, "Mail server that sends the emails.", PORT, "Port of the mail server.",
             SECURITY, "Encryption of the connection to the mail server: STARTTLS, TLS or NONE.", USER, "User name at the mail server. Empty if it needs no login.",
-            PASSWORD, "Password at the mail server, encrypted. Change it on the Settings screen.", ADDRESS, "Address the emails are sent from.", NAME, "Name the emails are sent from.");
+            PASSWORD, "Password at the mail server, encrypted. Change it on the Settings screen.", ADDRESS, "Address the emails are sent from.", NAME, "Name the emails are sent from.",
+            CONTACT, "How people can reach the office, for use in emails.");
 
     @Override
     protected void postConstruct() {
@@ -43,7 +45,7 @@ public class MailAccountEJB extends AbstractEJB implements MailAccountEJBLocal {
     @Override
     public MailAccount getAccount() {
         String host = read(HOST);
-        return host.isEmpty() ? null : new MailAccount(host, Integer.valueOf(read(PORT)), MailAccount.Security.valueOf(read(SECURITY)), read(ADDRESS), read(NAME), read(USER), null);
+        return host.isEmpty() ? null : new MailAccount(host, Integer.valueOf(read(PORT)), MailAccount.Security.valueOf(read(SECURITY)), read(ADDRESS), read(NAME), read(USER), null, read(CONTACT));
     }
 
     @Override
@@ -82,6 +84,7 @@ public class MailAccountEJB extends AbstractEJB implements MailAccountEJBLocal {
         write(USER, user);
         write(ADDRESS, address);
         write(NAME, trim(account.senderName()).replaceAll("\\p{Cntrl}+", " "));
+        write(CONTACT, trim(account.contact()));
     }
 
     @Override

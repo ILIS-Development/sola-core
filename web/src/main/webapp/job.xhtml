@@ -34,6 +34,11 @@
         </p:column>
       </p:dataTable>
     </h:form>
+    <h2>Requests for information</h2>
+    <h:form id="infoRequests">
+      <ui:include src="/WEB-INF/request-list.xhtml"><ui:param name="list" value="#{jobBean.requests}"/><ui:param name="all" value="#{false}"/><ui:param name="one" value="#{false}"/></ui:include>
+    </h:form>
+    <p><h:link id="ask" outcome="/request" value="Ask for information or corrections" rendered="#{jobBean.askable}"><f:param name="job" value="#{jobBean.id}"/></h:link></p>
     <h2>Properties</h2>
     <p:dataTable id="properties" value="#{jobBean.job.propertyList}" var="r" emptyMessage="No properties." size="small">
       <p:column headerText="Property">#{r.nameFirstpart} #{r.nameLastpart}</p:column>

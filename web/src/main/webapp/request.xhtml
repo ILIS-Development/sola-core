@@ -1,0 +1,60 @@
+<ui:composition template="/WEB-INF/page.xhtml" xmlns:ui="jakarta.faces.facelets" xmlns:h="jakarta.faces.html" xmlns:f="jakarta.faces.core" xmlns:p="primefaces">
+  <ui:define name="title">Request for information</ui:define>
+  <ui:define name="content">
+    <f:metadata><f:viewParam name="job" value="#{requestBean.job}"/><f:viewParam name="task" value="#{requestBean.task}"/><f:viewParam name="objection" value="#{requestBean.objection}"/><f:viewParam name="id" value="#{requestBean.id}"/><f:viewAction action="#{requestBean.load}"/></f:metadata>
+    <p><h:link id="back" outcome="/job" value="Job #{requestBean.jobNr}"><f:param name="id" value="#{requestBean.job}"/></h:link>
+      <ui:fragment rendered="#{requestBean.objection != null}"> &#8250; <h:link id="backToObjection" outcome="/objection" value="Objection #{requestBean.objectionNr}"><f:param name="task" value="#{requestBean.task}"/><f:param name="id" value="#{requestBean.objection}"/></h:link></ui:fragment></p>
+    <ui:fragment rendered="#{requestBean.id == null}">
+    <h1>Ask for information or corrections</h1>
+    <p>#{requestBean.objection == null ? 'The job goes on hold until the reply is recorded. No work can be done on its tasks until then.' : 'The objection waits until the reply is recorded. Other work on the job goes on.'}</p>
+    <h:form id="ask" autocomplete="off">
+      <p:messages id="messages"/>
+      <div class="fields">
+        <div><p:outputLabel for="person" value="Who is asked *"/><p:selectOneMenu id="person" value="#{requestBean.person}"><f:selectItem itemLabel="Choose..." itemValue=""/><f:selectItems value="#{requestBean.people}"/></p:selectOneMenu></div>
+        <div><p:outputLabel for="type" value="Kind of request *"/><p:selectOneMenu id="type" value="#{requestBean.type}"><f:selectItem itemLabel="Choose..." itemValue=""/><f:selectItems value="#{requestBean.types}" var="t" itemLabel="#{t.displayValue}" itemValue="#{t.code}"/><p:ajax listener="#{requestBean.typeChosen}" process="@this" update="replyBy"/></p:selectOneMenu></div>
+        <div><p:outputLabel for="replyBy" value="Last day to reply *"/><p:datePicker id="replyBy" value="#{requestBean.replyBy}" pattern="dd/MM/yyyy" timeZone="#{labels.timeZone}" showIcon="true" showOnFocus="false" converterMessage="The date must look like 31/12/2026."/></div>
+        <div><p:outputLabel for="means" value="How you ask *"/><p:selectOneMenu id="means" value="#{requestBean.method}"><f:selectItem itemLabel="Choose..." itemValue=""/><f:selectItems value="#{requestBean.means}"/></p:selectOneMenu></div>
+        <div><p:outputLabel for="address" value="Address or number used, if not by email"/><p:inputText id="address" value="#{requestBean.address}" maxlength="255"/></div>
+      </div>
+      <div class="fields wide"><div><p:outputLabel for="text" value="What is needed *"/><h:inputTextarea id="text" value="#{requestBean.text}" rows="4"/></div></div>
+      <ui:fragment rendered="#{requestBean.emailOn}">
+        <h2>The email</h2>
+        <p>Only used if you ask by email. What you wrote under "What is needed" goes in at the field for the request.</p>
+        <ui:include src="/WEB-INF/email.xhtml"><ui:param name="email" value="#{requestBean.email}"/><ui:param name="documents" value="#{requestBean.documents}"/></ui:include>
+      </ui:fragment>
+      <h:outputText id="emailOff" value="Emails are not sent from here at present, so this only records the request." rendered="#{!requestBean.emailOn}"/>
+      <div class="actions"><p:commandButton id="save" value="#{requestBean.emailOn ? 'Ask' : 'Record the request'}" action="#{requestBean.ask}" ajax="false" onclick="if (!confirm('#{requestBean.objection == null ? 'Ask for this, and put the job on hold?' : 'Ask for this?'}')) return false;"/></div>
+    </h:form>
+    </ui:fragment>
+    <ui:fragment rendered="#{requestBean.id != null}">
+    <h1>#{labels.requestType(requestBean.request.typeCode)}</h1>
+    <h:form id="request" autocomplete="off">
+      <p:messages id="messages"/>
+      <dl>
+<div><dt>Status</dt><dd id="status">#{labels.request(requestBean.request)}</dd></div>
+<div><dt>Who was asked</dt><dd>#{labels.person(requestBean.request.party)}</dd></div>
+<div><dt>Asked</dt><dd><h:outputText value="#{requestBean.request.askedDate}"><f:convertDateTime pattern="d MMM yyyy" timeZone="#{labels.timeZone}"/></h:outputText>, #{labels.means(requestBean.request.methodCode)} #{requestBean.request.addressUsed}</dd></div>
+<div><dt>Last day to reply</dt><dd><h:outputText value="#{requestBean.request.replyBy}"><f:convertDateTime pattern="d MMM yyyy" timeZone="#{labels.timeZone}"/></h:outputText></dd></div>
+<h:panelGroup rendered="#{requestBean.request.emailResult != null}"><div><dt>Email</dt><dd id="email">#{labels.emailResult(requestBean.request)}</dd></div></h:panelGroup>
+<h:panelGroup rendered="#{requestBean.request.closedDate != null}"><div><dt>Closed</dt><dd><h:outputText value="#{requestBean.request.closedDate}"><f:convertDateTime pattern="d MMM yyyy" timeZone="#{labels.timeZone}"/></h:outputText></dd></div></h:panelGroup>
+      </dl>
+      <h2>What is needed</h2>
+      <p><h:outputText value="#{requestBean.request.request}" styleClass="lines"/></p>
+      <ui:fragment rendered="#{requestBean.request.reply != null}"><h2>Reply</h2><p><h:outputText id="replied" value="#{requestBean.request.reply}" styleClass="lines"/></p></ui:fragment>
+      <ui:fragment rendered="#{requestBean.workable}">
+        <h2>Reply</h2>
+        <div class="fields wide"><div><p:outputLabel for="reply" value="What the reply was, and how it came"/><h:inputTextarea id="reply" value="#{requestBean.reply}" rows="4"/></div></div>
+        <div class="actions"><p:commandButton id="answer" value="Record the reply" action="#{requestBean.answer}" ajax="false"/>
+          <p:commandButton id="cancel" value="Cancel the request" action="#{requestBean.cancel}" ajax="false" styleClass="ui-button-secondary" onclick="if (!confirm('Cancel this request? Use this if the information is no longer needed.')) return false;"/></div>
+      </ui:fragment>
+      <ui:fragment rendered="#{requestBean.workable or requestBean.lapsable}">
+        <h2>No reply</h2>
+        <ui:fragment rendered="#{requestBean.workable}"><div class="add"><div><p:outputLabel for="replyBy" value="Last day to reply"/><p:datePicker id="replyBy" value="#{requestBean.replyBy}" pattern="dd/MM/yyyy" timeZone="#{labels.timeZone}" showIcon="true" showOnFocus="false" converterMessage="The date must look like 31/12/2026."/></div>
+          <p:commandButton id="change" value="Change the date" action="#{requestBean.changeReplyBy}" ajax="false" styleClass="ui-button-secondary"/></div></ui:fragment>
+        <ui:fragment rendered="#{requestBean.lapsable}"><div class="actions"><p:commandButton id="lapse" value="#{requestBean.objection == null ? 'Let the job lapse' : 'Let the objection lapse'}" action="#{requestBean.lapse}" ajax="false" styleClass="ui-button-secondary" onclick="if (!confirm('#{requestBean.objection == null ? 'Let this job lapse? It is annulled, and cannot be taken up again.' : 'Let this objection lapse?'}')) return false;"/></div></ui:fragment>
+      </ui:fragment>
+      <ui:fragment rendered="#{requestBean.request.message != null}"><h2>The email</h2><p><h:outputText value="#{requestBean.request.message}" styleClass="lines"/></p></ui:fragment>
+    </h:form>
+    </ui:fragment>
+  </ui:define>
+</ui:composition>

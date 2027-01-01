@@ -27,6 +27,7 @@
         <div><p:outputLabel for="user" value="User (empty if no login is needed)"/><p:inputText id="user" value="#{settingsBean.user}" maxlength="250"/></div>
         <div><p:outputLabel for="password" value="#{settingsBean.passwordSaved ? 'Password (saved; type only to change it)' : 'Password'}"/><p:password id="password" value="#{settingsBean.password}" maxlength="250" autocomplete="new-password"/></div>
       </div>
+      <div class="fields wide"><div><p:outputLabel for="contact" value="Contact details of the office, for use in emails"/><h:inputTextarea id="contact" value="#{settingsBean.contact}" rows="3"/></div></div>
       <div class="actions"><p:commandButton id="save" value="Save the account" action="#{settingsBean.saveAccount}" ajax="false"/></div>
     </h:form>
     <h:form id="test">

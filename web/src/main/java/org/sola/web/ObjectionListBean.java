@@ -4,8 +4,8 @@ import jakarta.faces.view.ViewScoped;
 import jakarta.inject.Named;
 import java.io.IOException;
 import java.util.List;
-import java.util.Set;
 import org.sola.common.RolesConstants;
+import org.sola.services.ejb.application.businesslogic.WorkflowEJB;
 import org.sola.services.ejb.application.repository.entities.Objection;
 import org.sola.services.ejb.application.repository.entities.ObjectionPeriod;
 
@@ -13,8 +13,6 @@ import org.sola.services.ejb.application.repository.entities.ObjectionPeriod;
 @Named
 @ViewScoped
 public class ObjectionListBean extends TaskPage {
-
-    private static final Set<String> SETTLED = Set.of("resolved", "closed", "withdrawn");
 
     private List<Objection> objections;
     private ObjectionPeriod objectionPeriod;
@@ -53,6 +51,6 @@ public class ObjectionListBean extends TaskPage {
     }
 
     public long getUnsettled() {
-        return objections == null ? 0 : objections.stream().filter(objection -> !SETTLED.contains(objection.getStatusCode())).count();
+        return objections == null ? 0 : objections.stream().filter(objection -> !WorkflowEJB.SETTLED.contains(objection.getStatusCode())).count();
     }
 }

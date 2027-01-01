@@ -11,10 +11,12 @@ import java.io.Serializable;
 import java.util.List;
 import java.util.Map;
 import org.sola.services.ejb.application.businesslogic.ApplicationEJBLocal;
+import org.sola.services.ejb.application.businesslogic.InfoRequestEJBLocal;
 import org.sola.services.ejb.application.businesslogic.WorkflowEJBLocal;
 import org.sola.common.RolesConstants;
 import org.sola.services.ejb.application.repository.entities.Application;
 import org.sola.services.ejb.application.repository.entities.ApplicationStatusType;
+import org.sola.services.ejb.application.repository.entities.InfoRequest;
 import org.sola.services.ejb.application.repository.entities.Service;
 import org.sola.services.ejb.system.businesslogic.SystemEJBLocal;
 
@@ -25,6 +27,9 @@ public class JobBean implements Serializable {
 
     @EJB
     private transient ApplicationEJBLocal applications;
+
+    @EJB
+    private transient InfoRequestEJBLocal requests;
 
     @EJB
     private transient SystemEJBLocal system;
@@ -38,6 +43,7 @@ public class JobBean implements Serializable {
 
     private String id;
     private Application job;
+    private List<InfoRequest> requestList;
 
     public void load() throws IOException {
         job = applications.getApplication(id);
@@ -46,7 +52,9 @@ public class JobBean implements Serializable {
             FacesContext faces = FacesContext.getCurrentInstance();
             faces.getExternalContext().responseSendError(HttpServletResponse.SC_NOT_FOUND, "Job not found");
             faces.responseComplete();
+            return;
         }
+        requestList = requests.getRequests(id);
     }
 
     public String getId() {
@@ -132,6 +140,14 @@ public class JobBean implements Serializable {
     /** Only Registry charges fees. */
     public boolean isFeesShown() {
         return !system.isStateLand();
+    }
+
+    public boolean isAskable() {
+        return job != null && requests.isJobAskable(id);
+    }
+
+    public List<InfoRequest> getRequests() {
+        return requestList;
     }
 
     public Application getJob() {

@@ -8,6 +8,7 @@
   <h:body>
     <header>
       <h:link outcome="/jobs" value="SOLA" styleClass="name"/>
+      <h:link id="waitingReplies" outcome="/requests" value="Waiting for replies" rendered="#{request.isUserInRole('ApplnView')}"/>
       <h:link id="codeLists" outcome="/code-lists" value="Code lists" rendered="#{request.isUserInRole('ManageRefdata')}"/>
       <h:link id="systemSettings" outcome="/settings" value="Settings" rendered="#{request.isUserInRole('ManageSettings')}"/>
       <span id="who">#{request.remoteUser}</span>
