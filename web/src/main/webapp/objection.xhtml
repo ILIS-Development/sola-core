@@ -2,7 +2,7 @@
   <ui:define name="title">Objection</ui:define>
   <ui:define name="content">
     <f:metadata><f:viewParam name="task" value="#{objectionBean.task}"/><f:viewParam name="id" value="#{objectionBean.id}"/><f:viewParam name="property" value="#{objectionBean.startProperty}"/><f:viewParam name="from" value="#{objectionBean.from}"/><f:viewAction action="#{objectionBean.load}"/></f:metadata>
-    <p><h:link id="back" outcome="/job" value="Job #{objectionBean.jobNr}"><f:param name="id" value="#{objectionBean.jobId}"/></h:link></p>
+    <p><h:link id="back" outcome="/job" value="Job #{objectionBean.jobNr}"><f:param name="id" value="#{objectionBean.jobId}"/></h:link> &#8250; <h:link id="all" outcome="/objection-list" value="All objections"><f:param name="task" value="#{objectionBean.task}"/></h:link></p>
     <h1>#{objectionBean.id == null ? 'Record an objection' : 'Objection '.concat(empty objectionBean.nr ? '' : objectionBean.nr)}</h1>
     <p:outputPanel id="readOnly" rendered="#{!objectionBean.workable}">This task cannot be changed now. To work on it, it has to be started on a lodged job, and you need the role for it.</p:outputPanel>
     <h:form id="objection" autocomplete="off">
@@ -53,7 +53,7 @@
       <div class="actions">
         <p:commandButton id="save" value="#{objectionBean.id == null ? 'Save' : 'Save'}" action="#{objectionBean.save}" ajax="false" rendered="#{objectionBean.workable}"/>
         <p:linkButton id="another" outcome="/objection" value="Record another objection" styleClass="ui-button-secondary" rendered="#{objectionBean.workable and objectionBean.id != null}"><f:param name="task" value="#{objectionBean.task}"/></p:linkButton>
-        <h:link value="All objections" outcome="/objection-list"><f:param name="task" value="#{objectionBean.task}"/></h:link>
+        <h:link id="cancel" value="#{objectionBean.workable ? 'Cancel' : 'Back to the list'}" outcome="/objection-list"><f:param name="task" value="#{objectionBean.task}"/></h:link>
       </div>
     </h:form>
     <ui:fragment rendered="#{objectionBean.id != null}">

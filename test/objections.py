@@ -73,6 +73,10 @@ try:
     work.get(new)
     start = Inputs(work.raw).values
     check('the only property of the job is chosen already', start['objection:property_input'] == P[1], start)
+    cancel = re.search(r'<a id="objection:cancel"[^>]* href="([^"]+)"[^>]*>Cancel</a>', work.raw)
+    back = cancel and Browser.get(work, unescape(cancel.group(1))[len('/sola'):])
+    check('Cancel goes back to the list, and nothing is saved', back and 'Record an objection' in back.text and one('count(*)', 'objection', f"service_id = '{task}'") == '0', cancel)
+    work.get(new)
     held = part(work, 'Owner or right holder', 'Objector, for all')
     check('its owners are shown, with shares', rows(work, 'Ann', '1/3') and rows(work, 'Bob', '2/3'), held)
     check('and other right holders, after the owners, as plain text', rows(work, 'Len <b>', 'Lease') and '<b>' + CODE not in work.raw and held.index('Bob') < held.index('Len'), held)
