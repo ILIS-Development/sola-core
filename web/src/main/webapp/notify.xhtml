@@ -20,8 +20,15 @@
       </div>
       <div class="fields wide"><div><p:outputLabel for="description" value="Notes"/><h:inputTextarea id="description" value="#{notifyBean.description}" rows="4" disabled="#{!notifyBean.workable}"/></div></div>
       <h2>Properties</h2>
-      <h:outputText value="The job has no properties that are in the system." rendered="#{empty notifyBean.propertyItems}"/>
-      <h:selectManyCheckbox id="properties" value="#{notifyBean.properties}" layout="pageDirection" styleClass="ticks" disabled="#{!notifyBean.workable}" rendered="#{!empty notifyBean.propertyItems}"><f:selectItems value="#{notifyBean.propertyItems}"/></h:selectManyCheckbox>
+      <h:panelGroup id="land" layout="block">
+        <h:panelGroup layout="block" styleClass="add" rendered="#{notifyBean.manyProperties and notifyBean.workable}">
+          <div><p:outputLabel for="propertySearch" value="Part of the reference"/><p:inputText id="propertySearch" value="#{notifyBean.propertySearch}" maxlength="50"/></div>
+          <p:commandButton id="findProperties" value="Find on this job" action="#{notifyBean.findProperties}" process="@this propertySearch properties" update="land" styleClass="ui-button-secondary"/>
+          <h:outputText id="searchResult" value="#{notifyBean.searchResult == null ? 'The job has '.concat(notifyBean.jobProperties).concat(' properties. Those of this person are ticked below; find others here.') : notifyBean.searchResult}"/>
+        </h:panelGroup>
+        <h:outputText value="The job has no properties that are in the system." rendered="#{notifyBean.jobProperties == 0}"/>
+        <h:selectManyCheckbox id="properties" value="#{notifyBean.properties}" layout="pageDirection" styleClass="ticks" disabled="#{!notifyBean.workable}" rendered="#{!empty notifyBean.propertyItems}"><f:selectItems value="#{notifyBean.propertyItems}"/></h:selectManyCheckbox>
+      </h:panelGroup>
       <h2>Documents</h2>
       <h:outputText value="The job has no documents. Add them on the job first, then tick them here." rendered="#{empty notifyBean.documentItems}"/>
       <h:selectManyCheckbox id="documents" value="#{notifyBean.documents}" layout="pageDirection" styleClass="ticks" disabled="#{!notifyBean.workable}" rendered="#{!empty notifyBean.documentItems}"><f:selectItems value="#{notifyBean.documentItems}"/></h:selectManyCheckbox>

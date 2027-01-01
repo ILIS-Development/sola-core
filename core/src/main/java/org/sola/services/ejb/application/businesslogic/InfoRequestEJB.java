@@ -71,7 +71,7 @@ public class InfoRequestEJB extends AbstractEJB implements InfoRequestEJBLocal {
     @Override
     @RolesAllowed(RolesConstants.APPLICATION_VIEW_APPS)
     public boolean isJobAskable(String jobId) {
-        Application job = applicationEJB.getApplication(jobId);
+        Application job = applicationEJB.getJobWithoutProperties(jobId);
         return job != null && ApplicationStatusType.LODGED.equals(job.getStatusCode()) && job.getAssigneeId() != null && isInRole(RolesConstants.APPLICATION_REQUISITE);
     }
 
@@ -80,7 +80,7 @@ public class InfoRequestEJB extends AbstractEJB implements InfoRequestEJBLocal {
     public List<Party> getPeople(String jobId, String taskId, String objectionId) {
         List<Party> people = new ArrayList<>();
         if (objectionId == null) {
-            Application job = applicationEJB.getApplication(jobId);
+            Application job = applicationEJB.getJobWithoutProperties(jobId);
             if (job != null) {
                 people.add(job.getContactPerson());
                 if (!systemEJB.isStateLand()) { // State Land keeps the team of the job there
@@ -258,9 +258,9 @@ public class InfoRequestEJB extends AbstractEJB implements InfoRequestEJBLocal {
             return false;
         }
         if (request.getObjectionId() != null) {
-            return workflowEJB.isWorkable(applicationEJB.getApplication(request.getApplicationId()), request.getTaskId());
+            return workflowEJB.isWorkable(applicationEJB.getJobWithoutProperties(request.getApplicationId()), request.getTaskId());
         }
-        Application job = applicationEJB.getApplication(request.getApplicationId());
+        Application job = applicationEJB.getJobWithoutProperties(request.getApplicationId());
         return job != null && ApplicationStatusType.REQUISITIONED.equals(job.getStatusCode()) && isInRole(jobRole);
     }
 

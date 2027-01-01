@@ -48,6 +48,12 @@ public class PeriodForm implements Serializable {
         });
     }
 
+    /** Another start date was chosen: a closing date that follows from the length is worked out again on saving. */
+    void startOn(Date date) {
+        start = date;
+        closing = length == null ? closing : null;
+    }
+
     public List<SelectItem> getProcesses() {
         return processes;
     }

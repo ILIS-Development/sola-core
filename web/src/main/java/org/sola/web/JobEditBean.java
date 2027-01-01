@@ -8,6 +8,7 @@ import jakarta.inject.Named;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.io.Serializable;
+import java.util.Comparator;
 import java.util.List;
 import org.sola.common.RolesConstants;
 import org.sola.services.ejb.application.businesslogic.ApplicationEJBLocal;
@@ -39,6 +40,7 @@ public class JobEditBean implements Serializable {
     private List<GenderType> genders;
     private JobForm.Line newTask = new JobForm.Line();
     private JobForm.Line newProperty = new JobForm.Line();
+    private String propertySearch;
 
     public void load() throws IOException {
         FacesContext faces = FacesContext.getCurrentInstance();
@@ -134,6 +136,27 @@ public class JobEditBean implements Serializable {
 
     public void setId(String id) {
         this.id = id;
+    }
+
+    /** The properties to show. In a long list those not saved yet come first, as they would otherwise be out of sight on the last page. */
+    public List<JobForm.Line> getProperties() {
+        if (!isManyProperties()) {
+            return form.getProperties();
+        }
+        return form.getProperties().stream().filter(line -> !line.isSaved() || TaskPage.matches(Labels.fullName(line.getFirstPart(), line.getLastPart()), propertySearch))
+                .sorted(Comparator.comparing(JobForm.Line::isSaved)).toList();
+    }
+
+    public boolean isManyProperties() {
+        return form != null && form.getProperties().size() > TaskPage.LONG_LIST;
+    }
+
+    public String getPropertySearch() {
+        return propertySearch;
+    }
+
+    public void setPropertySearch(String propertySearch) {
+        this.propertySearch = propertySearch;
     }
 
     public JobForm getForm() {

@@ -143,6 +143,17 @@ public class ApplicationEJB extends AbstractEJB implements ApplicationEJBLocal {
         return result;
     }
 
+    @Override
+    @RolesAllowed(RolesConstants.APPLICATION_VIEW_APPS)
+    public Application getJobWithoutProperties(String id) {
+        getRepository().setLoadInhibitors(new Class<?>[]{ApplicationProperty.class});
+        try {
+            return getApplication(id);
+        } finally {
+            getRepository().clearLoadInhibitors();
+        }
+    }
+
     /**
      * Creates a new application record and any new child objects. Sets the
      * initial action for the application (e.g. lodged) using a business rule.

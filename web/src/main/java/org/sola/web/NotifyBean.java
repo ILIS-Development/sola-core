@@ -7,8 +7,11 @@ import jakarta.inject.Inject;
 import jakarta.inject.Named;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.sola.common.RolesConstants;
 import org.sola.services.ejb.administrative.repository.entities.BaUnitBasic;
 import org.sola.services.ejb.application.businesslogic.NotifyDetails;
@@ -45,6 +48,9 @@ public class NotifyBean extends TaskPage {
     private List<NotifyAttempt> attempts = List.of();
     private AttemptForm attempt;
     private List<Holding> otherProperties;
+    private int jobProperties;
+    private String propertySearch;
+    private String searchResult;
 
     public NotifyBean() {
         super(RolesConstants.SERVICE_START_NOTIFY);
@@ -69,6 +75,11 @@ public class NotifyBean extends TaskPage {
         List<BaUnitBasic> linked = notify == null ? null : notify.getPropertyList();
         List<Source> attached = notify == null ? null : notify.getSourceList();
         propertyItems = propertyItems(linked);
+        jobProperties = propertyItems.size();
+        if (isManyProperties()) {
+            Set<String> own = linked == null ? Set.of() : linked.stream().map(BaUnitBasic::getId).collect(Collectors.toSet());
+            propertyItems = propertyItems.stream().filter(item -> own.contains((String) item.getValue())).toList();
+        }
         documentItems = documentItems(job, attached, labels);
         if (notify != null) {
             version = notify.getRowVersion();
@@ -87,6 +98,39 @@ public class NotifyBean extends TaskPage {
             otherProperties = finder.getHoldings(party.getId(), getTask(), Labels.LANGUAGE).stream().filter(item -> !own.contains(item.getPropertyId())).toList();
         }
         loaded = true;
+    }
+
+    public boolean isManyProperties() {
+        return jobProperties > LONG_LIST;
+    }
+
+    /** Offers the job's properties with this text in their reference, and ticks it if there is only one. */
+    public void findProperties() {
+        Set<String> offered = propertyItems.stream().map(item -> (String) item.getValue()).collect(Collectors.toSet());
+        List<SelectItem> found = propertySearch == null ? List.of() : propertyItems(null).stream().filter(item -> matches(item.getLabel(), propertySearch)).toList();
+        List<SelectItem> added = found.stream().filter(item -> !offered.contains((String) item.getValue())).limit(FOUND).toList();
+        propertyItems = Stream.concat(propertyItems.stream(), added.stream()).sorted(Comparator.comparing(SelectItem::getLabel)).toList();
+        if (found.size() == 1) {
+            properties = Stream.concat(Stream.of(properties), found.stream().map(item -> (String) item.getValue())).distinct().toArray(String[]::new);
+        }
+        searchResult = found.isEmpty() ? "Nothing found on this job. Type part of the reference." : found.size() == 1 ? "1 property found, and ticked."
+                : added.size() == FOUND ? found.size() + " found. The first " + FOUND + " not listed yet are added below. Tick them, or type more of the reference." : found.size() + " found and listed below. Tick those you need.";
+    }
+
+    public int getJobProperties() {
+        return jobProperties;
+    }
+
+    public String getPropertySearch() {
+        return propertySearch;
+    }
+
+    public void setPropertySearch(String propertySearch) {
+        this.propertySearch = propertySearch;
+    }
+
+    public String getSearchResult() {
+        return searchResult;
     }
 
     /** Empty if this user may not look for them. */

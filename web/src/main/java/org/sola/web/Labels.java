@@ -45,6 +45,8 @@ public class Labels implements Serializable {
     private final Map<String, String> means = new HashMap<>();
     private final Map<String, String> proof = new HashMap<>();
     private final Map<String, String> requestType = new HashMap<>();
+    private final Map<String, String> displayType = new HashMap<>();
+    private final Map<String, String> displayStatus = new HashMap<>();
 
     @PostConstruct
     void load() {
@@ -57,6 +59,8 @@ public class Labels implements Serializable {
         fill(means, workflow.getNoticeMeans(LANGUAGE));
         fill(proof, workflow.getNoticeProofs(LANGUAGE));
         fill(requestType, requests.getTypes(LANGUAGE));
+        fill(displayType, workflow.getDisplayTypes(LANGUAGE));
+        fill(displayStatus, workflow.getDisplayStatuses(LANGUAGE));
     }
 
     private static void fill(Map<String, String> labels, List<? extends AbstractCodeEntity> codes) {
@@ -106,6 +110,14 @@ public class Labels implements Serializable {
 
     public String requestType(String code) {
         return requestType.getOrDefault(code, code);
+    }
+
+    public String displayType(String code) {
+        return displayType.getOrDefault(code, code);
+    }
+
+    public String displayStatus(String code) {
+        return displayStatus.getOrDefault(code, code);
     }
 
     /** How a request for information stands, in a few words. */
