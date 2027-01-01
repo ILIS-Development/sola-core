@@ -34,6 +34,8 @@ try:
     all_.submit('/job-edit.xhtml', 'job', 'save', description=MARK, name='Zed', lastName='Notices', address='1 Test Street', gender_input='female')
     job = all_.url.split('id=')[-1]
     notify, objections = [one('id', 'service', f"application_id = '{job}' AND request_type_code = '{c}'") for c in ('slNotify', 'slObjection')]
+    # An objection needs a property; the job's only one is chosen by itself
+    sql(f"INSERT INTO application.application_property (id, application_id, name_firstpart, name_lastpart, ba_unit_id, change_user) SELECT '{CODE}prop', '{job}', name_firstpart, name_lastpart, id, 'zn' FROM administrative.ba_unit WHERE status_code = 'current' AND classification_code IS NULL ORDER BY id LIMIT 1")
     path = f'/job.xhtml?id={job}'
     if one('assignee_id', 'application', f"id = '{job}'") == '':
         all_.get(path).submit(path, 'tasks', 'assign')
@@ -219,7 +221,7 @@ finally:
     sql(f"""CREATE TEMP TABLE j AS SELECT id, contact_person_id p FROM application.application WHERE description = '{MARK}';
         CREATE TEMP TABLE who AS SELECT p AS id FROM j WHERE p IS NOT NULL UNION SELECT id FROM party.party WHERE name = '{MARK}';
         CREATE TEMP TABLE a AS SELECT address_id id FROM party.party WHERE id IN (SELECT id FROM who) AND address_id IS NOT NULL;
-        DELETE FROM application.service WHERE application_id IN (SELECT id FROM j); DELETE FROM source.source WHERE reference_nr = '{MARK}';
+        DELETE FROM application.application_property WHERE application_id IN (SELECT id FROM j); DELETE FROM application.service WHERE application_id IN (SELECT id FROM j); DELETE FROM source.source WHERE reference_nr = '{MARK}';
         DELETE FROM application.application WHERE id IN (SELECT id FROM j); DELETE FROM application.notify_method WHERE code = '{CODE}'; DELETE FROM application.objection_period_type WHERE code = '{CODE}';
         DELETE FROM party.party WHERE id IN (SELECT id FROM who); DELETE FROM address.address WHERE id IN (SELECT id FROM a)""")
     clean()

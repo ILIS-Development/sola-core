@@ -144,7 +144,7 @@ try:
     check('the lodged date is needed', 'Fill in the date' in work.text and one('count(*)', 'objection', f"service_id = '{objections}'") == '0')
     save_objection(work, lodged_input='10/12/2026', resolved_input='09/12/2026')
     check('it cannot be resolved before it was lodged', 'cannot be before the lodged date' in work.text)
-    save_objection(work, nr='OBJ 1', lodged_input='10/12/2026', description='Value <i>too high</i>', properties=[owned[0][0]], documents=[doc])
+    save_objection(work, nr='OBJ 1', lodged_input='10/12/2026', description='Value <i>too high</i>', property_input=owned[0][0], documents=[doc])
     obj = one('id', 'objection', f"service_id = '{objections}'")
     page = f'/objection.xhtml?task={objections}&id={obj}'
     check('an objection is recorded, with its property and document', work.url.endswith(page.split('?')[1]) and one("status_code || nr || lodged_date::date", 'objection', f"id = '{obj}'") == 'lodgedOBJ 12026-12-10'
@@ -175,10 +175,10 @@ try:
     press(work, 'timeline', 'Second entry', 'Change', page)
     check('Change on a second entry shows that one', Inputs(work.raw).values['timeline:comment'].strip() == 'Second entry', Inputs(work.raw).values)
     press(work.get(page), 'timeline', 'Second entry', 'Delete', page)
-    save_objection(work, obj, status_input='resolved', resolved_input='20/12/2026', resolution='Value reduced', authority_input='tribunal', properties=[owned[0][0]])
+    save_objection(work, obj, status_input='resolved', resolved_input='20/12/2026', resolution='Value reduced', authority_input='tribunal')
     check('the outcome is recorded', one("status_code || authority_code || resolution || resolution_date::date", 'objection', f"id = '{obj}'") == 'resolvedtribunalValue reduced2026-12-20', work.text[-300:])
     check('the objector and timeline are kept', one('count(*)', 'objection_party', f"objection_id = '{obj}'") + one('count(*)', 'objection_comment', f"objection_id = '{obj}'") == '11')
-    save_objection(work, nr='OBJ 2', lodged_input='11/12/2026')
+    save_objection(work, nr='OBJ 2', lodged_input='11/12/2026', property_input=owned[0][0])
     check('the list tells how many are open', '1 of 2 not settled yet' in work.get(olist).text)
     press(work, 'objections', 'OBJ 2', 'Delete', olist)
     check('an objection can be deleted', one('string_agg(nr, \',\')', 'objection', f"service_id = '{objections}'") == 'OBJ 1' and '1 Objection' in work.get(path).text)

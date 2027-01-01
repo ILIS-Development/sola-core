@@ -1,0 +1,13 @@
+<ui:composition xmlns:ui="jakarta.faces.facelets" xmlns:h="jakarta.faces.html" xmlns:f="jakarta.faces.core" xmlns:p="primefaces">
+  <p:dataTable value="#{list}" var="h" emptyMessage="No other properties found." size="small" rows="20" paginator="true" paginatorAlwaysVisible="false">
+    <p:column headerText="Property">#{h.property}</p:column>
+    <p:column headerText="Right">#{h.right}</p:column>
+    <p:column headerText="Share">#{h.share}</p:column>
+    <p:column headerText="Found by">#{h.sameRecord ? 'Same person record' : 'Same name, please check'}#{h.sameRecord or empty h.address ? '' : ': '.concat(h.address)}</p:column>
+    <p:column headerText="" rendered="#{objecting}">
+      <h:link outcome="/objection" value="Objection #{empty h.objectionNr ? 'without reference' : h.objectionNr}" rendered="#{h.objectionId != null}"><f:param name="task" value="#{task}"/><f:param name="id" value="#{h.objectionId}"/></h:link>
+      <h:link outcome="/objection" value="Record an objection about this one" rendered="#{h.objectionId == null}"><f:param name="task" value="#{task}"/><f:param name="property" value="#{h.propertyId}"/><f:param name="from" value="#{from}"/></h:link>
+    </p:column>
+  </p:dataTable>
+  <h:outputText value="Only the first 100 are listed." rendered="#{list.size() gt 100}"/>
+</ui:composition>

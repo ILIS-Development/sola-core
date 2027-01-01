@@ -378,6 +378,8 @@ public class ClientMessage {
     public static final String CHECK_TEMPLATE = CHECK + "157";
     /** clichck158 - This entry is protected, as deadlines or the system itself depend on it. Changing it, or its protection, needs the role "Admin - Protected Reference Data". */
     public static final String CHECK_CODE_PROTECTED = CHECK + "158";
+    /** clichck159 - Choose the property the objection is about. Each objection is about one property; record a separate one for each other property. */
+    public static final String CHECK_OBJECTION_PROPERTY = CHECK + "159";
     /** clichck110 - Only a lodged job can be changed. */
     public static final String CHECK_APP_NOT_EDITABLE = CHECK + "110";
     /**

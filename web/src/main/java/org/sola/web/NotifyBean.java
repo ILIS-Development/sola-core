@@ -1,5 +1,6 @@
 package org.sola.web;
 
+import jakarta.ejb.EJB;
 import jakarta.faces.model.SelectItem;
 import jakarta.faces.view.ViewScoped;
 import jakarta.inject.Inject;
@@ -11,7 +12,9 @@ import java.util.Set;
 import org.sola.common.RolesConstants;
 import org.sola.services.ejb.administrative.repository.entities.BaUnitBasic;
 import org.sola.services.ejb.application.businesslogic.NotifyDetails;
+import org.sola.services.ejb.application.businesslogic.PropertyFinderEJBLocal;
 import org.sola.services.ejb.application.repository.entities.Application;
+import org.sola.services.ejb.application.repository.entities.Holding;
 import org.sola.services.ejb.application.repository.entities.Notify;
 import org.sola.services.ejb.application.repository.entities.NotifyAttempt;
 import org.sola.services.ejb.application.repository.entities.NotifyRelationshipType;
@@ -23,6 +26,8 @@ import org.sola.services.ejb.source.repository.entities.Source;
 @ViewScoped
 public class NotifyBean extends TaskPage {
 
+    @EJB
+    private transient PropertyFinderEJBLocal finder;
     @Inject
     private Labels labels;
 
@@ -39,6 +44,7 @@ public class NotifyBean extends TaskPage {
     private String[] documents = {};
     private List<NotifyAttempt> attempts = List.of();
     private AttemptForm attempt;
+    private List<Holding> otherProperties;
 
     public NotifyBean() {
         super(RolesConstants.SERVICE_START_NOTIFY);
@@ -76,7 +82,16 @@ public class NotifyBean extends TaskPage {
             attempts = workflow.getAttempts(getTask(), List.of(getId())).getOrDefault(getId(), List.of());
             attempt = new AttemptForm(false, workflow, documentItems(job, null, labels));
         }
+        if (party != null && !party.isRedacted() && external().isUserInRole(RolesConstants.SERVICE_START_NOTIFY)) {
+            Set<String> own = ticked(properties);
+            otherProperties = finder.getHoldings(party.getId(), getTask(), Labels.LANGUAGE).stream().filter(item -> !own.contains(item.getPropertyId())).toList();
+        }
         loaded = true;
+    }
+
+    /** Empty if this user may not look for them. */
+    public List<Holding> getOtherProperties() {
+        return otherProperties;
     }
 
     public void findPerson() {

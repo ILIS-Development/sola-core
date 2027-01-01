@@ -97,6 +97,8 @@ public class WorkflowEJB extends AbstractEJB implements WorkflowEJBLocal {
     @EJB
     private AdminEJBLocal adminEJB;
     @EJB
+    private PropertyFinderEJBLocal propertyFinderEJB;
+    @EJB
     private MailQueueEJBLocal mailQueueEJB;
     @EJB
     private MailAccountEJBLocal mailAccountEJB;
@@ -696,7 +698,7 @@ public class WorkflowEJB extends AbstractEJB implements WorkflowEJBLocal {
         require(details.lodgedDate() != null, ClientMessage.CHECK_OBJECTION_LODGED);
         require(details.resolutionDate() == null || !details.resolutionDate().before(details.lodgedDate()), ClientMessage.CHECK_OBJECTION_DATES);
         Objection objection = isNew ? new Objection() : current(getObjection(taskId, details.id()), details.rowVersion());
-        Set<String> properties = offeredProperties(job, objection.getPropertyList());
+        List<BaUnitBasic> about = objection.getPropertyList() == null ? List.of() : objection.getPropertyList();
         Set<String> documents = offeredDocuments(job, objection.getSourceList());
         String status = isNew ? null : objection.getStatusCode();
         require(Objects.equals(status, details.statusCode())
@@ -721,12 +723,7 @@ public class WorkflowEJB extends AbstractEJB implements WorkflowEJBLocal {
         clearLists(objection);
         touch(objection);
         String id = getRepository().saveEntity(objection).getId();
-        link(ObjectionProperty.class, "objection_id", id, ObjectionProperty::getBaUnitId, target -> {
-            ObjectionProperty link = new ObjectionProperty();
-            link.setObjectionId(id);
-            link.setBaUnitId(target);
-            return link;
-        }, details.propertyIds(), properties);
+        linkProperty(id, details.propertyId(), about.stream().map(BaUnitBasic::getId).collect(Collectors.toSet()));
         link(ObjectionUsesSource.class, "objection_id", id, ObjectionUsesSource::getSourceId, target -> {
             ObjectionUsesSource link = new ObjectionUsesSource();
             link.setObjectionId(id);
@@ -734,9 +731,39 @@ public class WorkflowEJB extends AbstractEJB implements WorkflowEJBLocal {
             return link;
         }, details.documentIds(), documents);
         if (isNew) {
+            details.objectorIds().forEach(partyId -> linkObjector(id, person(partyId, null)));
             noteObjections(taskId);
         }
         return id;
+    }
+
+    /** Makes this the one property of the objection. The property the user saw before is replaced. */
+    private void linkProperty(String objectionId, String propertyId, Set<String> shown) {
+        List<ObjectionProperty> links = getRepository().getEntityList(ObjectionProperty.class, where("objection_id", objectionId));
+        List<ObjectionProperty> linked = links == null ? List.of() : links;
+        boolean hidden = linked.stream().anyMatch(link -> !shown.contains(link.getBaUnitId()));
+        if (propertyId == null) {
+            // About a property this user may not see: that stays as it is
+            require(hidden && shown.isEmpty(), ClientMessage.CHECK_OBJECTION_PROPERTY);
+            return;
+        }
+        if (hidden || !shown.contains(propertyId) && !propertyFinderEJB.isVisible(propertyId)) {
+            throw new SOLAAccessException();
+        }
+        linked.stream().filter(link -> !propertyId.equals(link.getBaUnitId())).forEach(this::delete);
+        if (linked.stream().noneMatch(link -> propertyId.equals(link.getBaUnitId()))) {
+            ObjectionProperty link = new ObjectionProperty();
+            link.setObjectionId(objectionId);
+            link.setBaUnitId(propertyId);
+            getRepository().saveEntity(link);
+        }
+    }
+
+    private void linkObjector(String objectionId, String partyId) {
+        ObjectionParty link = new ObjectionParty();
+        link.setObjectionId(objectionId);
+        link.setPartyId(partyId);
+        getRepository().saveEntity(link);
     }
 
     @Override
@@ -771,10 +798,7 @@ public class WorkflowEJB extends AbstractEJB implements WorkflowEJBLocal {
         String person = person(partyId, newParty);
         List<ObjectionParty> links = getRepository().getEntityList(ObjectionParty.class, where("objection_id", objectionId));
         require(links == null || links.stream().noneMatch(link -> person.equals(link.getPartyId())), ClientMessage.CHECK_PERSON_LISTED);
-        ObjectionParty link = new ObjectionParty();
-        link.setObjectionId(objectionId);
-        link.setPartyId(person);
-        getRepository().saveEntity(link);
+        linkObjector(objectionId, person);
     }
 
     @Override

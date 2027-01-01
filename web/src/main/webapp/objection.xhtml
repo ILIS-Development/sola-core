@@ -1,7 +1,7 @@
 <ui:composition template="/WEB-INF/page.xhtml" xmlns:ui="jakarta.faces.facelets" xmlns:h="jakarta.faces.html" xmlns:f="jakarta.faces.core" xmlns:p="primefaces">
   <ui:define name="title">Objection</ui:define>
   <ui:define name="content">
-    <f:metadata><f:viewParam name="task" value="#{objectionBean.task}"/><f:viewParam name="id" value="#{objectionBean.id}"/><f:viewAction action="#{objectionBean.load}"/></f:metadata>
+    <f:metadata><f:viewParam name="task" value="#{objectionBean.task}"/><f:viewParam name="id" value="#{objectionBean.id}"/><f:viewParam name="property" value="#{objectionBean.startProperty}"/><f:viewParam name="from" value="#{objectionBean.from}"/><f:viewAction action="#{objectionBean.load}"/></f:metadata>
     <p><h:link id="back" outcome="/job" value="Job #{objectionBean.jobNr}"><f:param name="id" value="#{objectionBean.jobId}"/></h:link></p>
     <h1>#{objectionBean.id == null ? 'Record an objection' : 'Objection '.concat(empty objectionBean.nr ? '' : objectionBean.nr)}</h1>
     <p:outputPanel id="readOnly" rendered="#{!objectionBean.workable}">This task cannot be changed now. To work on it, it has to be started on a lodged job, and you need the role for it.</p:outputPanel>
@@ -12,6 +12,28 @@
         <div><p:outputLabel for="status" value="Status *"/><p:selectOneMenu id="status" value="#{objectionBean.status}" disabled="#{!objectionBean.workable}"><f:selectItems value="#{objectionBean.statuses}" var="t" itemLabel="#{t.displayValue}" itemValue="#{t.code}"/></p:selectOneMenu></div>
         <div><p:outputLabel for="lodged" value="Lodged *"/><p:datePicker id="lodged" value="#{objectionBean.lodged}" pattern="dd/MM/yyyy" timeZone="#{labels.timeZone}" showIcon="true" showOnFocus="false" disabled="#{!objectionBean.workable}" converterMessage="The date must look like 31/12/2026."/></div>
       </div>
+      <h2>Property</h2>
+      <h:panelGroup id="about" layout="block">
+        <p:outputPanel id="several" rendered="#{objectionBean.severalProperties != null}">This objection was recorded about several properties: #{objectionBean.severalProperties}. Choose the one it is about, and record a separate objection for each of the others.</p:outputPanel>
+        <div class="fields"><div><p:outputLabel for="property" value="The property objected about *"/>
+          <p:selectOneMenu id="property" value="#{objectionBean.property}" disabled="#{!objectionBean.workable}" filter="true" filterMatchMode="contains"><f:selectItem itemLabel="Choose..." itemValue=""/><f:selectItems value="#{objectionBean.propertyItems}"/><p:ajax listener="#{objectionBean.chooseProperty}" process="@this" update="holders"/></p:selectOneMenu></div></div>
+        <h:panelGroup layout="block" styleClass="add" rendered="#{objectionBean.workable and objectionBean.looking}">
+          <div><p:outputLabel for="propertySearch" value="Not in the list? Reference, or owner's name"/><p:inputText id="propertySearch" value="#{objectionBean.propertySearch}" maxlength="100"/></div>
+          <p:commandButton id="findProperty" value="Find property" action="#{objectionBean.findProperty}" process="@this propertySearch property" update="about" styleClass="ui-button-secondary"/>
+          <h:outputText id="searchResult" value="#{objectionBean.searchResult}"/>
+        </h:panelGroup>
+        <h:panelGroup id="holders" layout="block">
+          <p:dataTable id="rightHolders" value="#{objectionBean.rightHolders}" var="r" emptyMessage="No owners or other right holders are recorded." size="small" rendered="#{objectionBean.looking and objectionBean.property != null}">
+            <p:column headerText="Owner or right holder">#{empty r.partyId ? 'Restricted' : r.person}</p:column>
+            <p:column headerText="Right">#{r.right}</p:column>
+            <p:column headerText="Share">#{r.share}</p:column>
+            <p:column headerText="" rendered="#{objectionBean.workable and objectionBean.id != null}"><p:commandButton value="Add as objector" rendered="#{objectionBean.isAddable(r)}" action="#{objectionBean.addRightHolder(r.partyId)}" ajax="false" immediate="true" styleClass="ui-button-secondary"/></p:column>
+          </p:dataTable>
+          <ui:fragment rendered="#{objectionBean.id == null and objectionBean.fromNames == null}"><div class="fields"><div><p:outputLabel for="objector" value="Objector, for all owners of the property"/>
+            <p:selectOneMenu id="objector" value="#{objectionBean.objector}"><f:selectItem itemLabel="Someone else: add after saving" itemValue=""/><f:selectItems value="#{objectionBean.objectorItems}"/></p:selectOneMenu></div></div></ui:fragment>
+          <p:outputPanel id="from" rendered="#{objectionBean.fromNames != null}">Objector: #{objectionBean.fromNames}, as in the objection this was started from.</p:outputPanel>
+        </h:panelGroup>
+      </h:panelGroup>
       <div class="fields wide"><div><p:outputLabel for="description" value="What the objection is about"/><h:inputTextarea id="description" value="#{objectionBean.description}" rows="4" disabled="#{!objectionBean.workable}"/></div></div>
       <ui:fragment rendered="#{objectionBean.late}">
         <h2>Late objection</h2>
@@ -25,20 +47,18 @@
         <div><p:outputLabel for="authority" value="Decided by"/><p:selectOneMenu id="authority" value="#{objectionBean.authority}" disabled="#{!objectionBean.workable}"><f:selectItem itemLabel="None" itemValue=""/><f:selectItems value="#{objectionBean.authorities}" var="t" itemLabel="#{t.displayValue}" itemValue="#{t.code}"/></p:selectOneMenu></div>
       </div>
       <div class="fields wide"><div><p:outputLabel for="resolution" value="Resolution"/><h:inputTextarea id="resolution" value="#{objectionBean.resolution}" rows="4" disabled="#{!objectionBean.workable}"/></div></div>
-      <h2>Properties</h2>
-      <h:outputText value="The job has no properties that are in the system." rendered="#{empty objectionBean.propertyItems}"/>
-      <h:selectManyCheckbox id="properties" value="#{objectionBean.properties}" layout="pageDirection" styleClass="ticks" disabled="#{!objectionBean.workable}" rendered="#{!empty objectionBean.propertyItems}"><f:selectItems value="#{objectionBean.propertyItems}"/></h:selectManyCheckbox>
       <h2>Documents</h2>
       <h:outputText value="The job has no documents. Add them on the job first, then tick them here." rendered="#{empty objectionBean.documentItems}"/>
       <h:selectManyCheckbox id="documents" value="#{objectionBean.documents}" layout="pageDirection" styleClass="ticks" disabled="#{!objectionBean.workable}" rendered="#{!empty objectionBean.documentItems}"><f:selectItems value="#{objectionBean.documentItems}"/></h:selectManyCheckbox>
       <div class="actions">
-        <p:commandButton id="save" value="#{objectionBean.id == null ? 'Save, then add objectors' : 'Save'}" action="#{objectionBean.save}" ajax="false" rendered="#{objectionBean.workable}"/>
+        <p:commandButton id="save" value="#{objectionBean.id == null ? 'Save' : 'Save'}" action="#{objectionBean.save}" ajax="false" rendered="#{objectionBean.workable}"/>
         <p:linkButton id="another" outcome="/objection" value="Record another objection" styleClass="ui-button-secondary" rendered="#{objectionBean.workable and objectionBean.id != null}"><f:param name="task" value="#{objectionBean.task}"/></p:linkButton>
         <h:link value="All objections" outcome="/objection-list"><f:param name="task" value="#{objectionBean.task}"/></h:link>
       </div>
     </h:form>
     <ui:fragment rendered="#{objectionBean.id != null}">
-    <h2>Objectors</h2>
+    <h2>Objector</h2>
+    <p>The objector acts for all owners of the property.</p>
     <h:form id="objectors">
       <p:dataTable id="list" value="#{objectionBean.objectors}" var="r" emptyMessage="Nobody recorded yet." size="small">
         <p:column headerText="Person">#{labels.person(r)}</p:column>
@@ -51,6 +71,14 @@
         <div class="actions"><p:commandButton id="add" value="Add this person" action="#{objectionBean.addObjector}" ajax="false" styleClass="ui-button-secondary"/></div>
       </ui:fragment>
     </h:form>
+    <ui:fragment rendered="#{objectionBean.looking and !empty objectionBean.otherProperties}">
+      <h2>Other properties of the objector</h2>
+      <p>For information. Nothing here is part of this objection. People are often recorded again for each property, so check those with only the same name.</p>
+      <ui:repeat value="#{objectionBean.otherProperties}" var="person">
+        <h3>#{person.key}</h3>
+        <ui:include src="/WEB-INF/holdings.xhtml"><ui:param name="list" value="#{person.value}"/><ui:param name="task" value="#{objectionBean.task}"/><ui:param name="from" value="#{objectionBean.id}"/><ui:param name="objecting" value="#{objectionBean.workable}"/></ui:include>
+      </ui:repeat>
+    </ui:fragment>
     <h2>Requests for information</h2>
     <h:form id="infoRequests">
       <ui:include src="/WEB-INF/request-list.xhtml"><ui:param name="list" value="#{objectionBean.requests}"/><ui:param name="all" value="#{false}"/><ui:param name="one" value="#{true}"/></ui:include>
