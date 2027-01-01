@@ -1235,10 +1235,9 @@ public class CommonRepositoryImpl implements CommonRepository {
                     (String) params.get(CommonSqlProvider.PARAM_LANGUAGE_CODE));
         }
 
-        List<T> entityList = null;
-        if (!StringUtility.isEmpty(key) && getCache().isCachedList(key)) {
-            entityList = getCache().getList(entityClass, key);
-        } else {
+        // Asked for only once: between a check and a second call, somebody who saves may clear it
+        List<T> entityList = StringUtility.isEmpty(key) ? null : getCache().getList(entityClass, key);
+        if (entityList == null) {
             SqlSession session = getSqlSession();
             try {
                 entityList = getEntityList(entityClass, params, getMapper(session));

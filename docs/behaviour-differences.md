@@ -42,6 +42,9 @@ Neither application had these. All generic: the choices, lengths and time zone a
 | Lapsing | SOLA lets a user lapse a requisitioned job at any moment. Here the business rules for the target `info_request` decide: the last day has passed, and an email from the system did go out. Nothing lapses by itself. An implementation can change the rules or make them warnings | The same |
 | Role `ApplnLapse` | The code of both applications asks for it, but neither database has it. Added, for the groups that may withdraw a job, as in Registry's desktop | The same |
 | Protected code list entries | After SOLA's record security: a mark on the entry, and the role `ManageProtected` to change it or the mark. Shipped for objection periods, kinds of request, the means "Email" and the two statuses above. The database refuses a change by any other program. Given to groups that manage users and roles | The same |
+| Property of an objection | State Land allows none or several. Here exactly one is needed, and the objector acts for all its owners. One recorded about several before keeps them until a user chooses. A second objection about a property gives a warning | `PropertyFinderEJB`, `db/07-objection-property.sql`, `test/objections.py` |
+| A person's other properties | New, for objectors and people to notify: those under the same person record, and those under the same name, to be checked | The same |
+| Reading the shared cache | Checked and read in two steps, so a page could fail while somebody saved a setting. Now read once | `CommonRepositoryImpl.getEntityList` |
 
 These screens are here because the released Web Admin checks the old password hashes, which sola-core wipes at a user's first login (read from the code, not tried).
 

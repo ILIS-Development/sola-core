@@ -31,6 +31,11 @@
       </div>
     </h:form>
     <ui:fragment rendered="#{notifyBean.id != null}">
+    <ui:fragment rendered="#{notifyBean.otherProperties != null}">
+      <h2>Other properties of this person</h2>
+      <p>For information. People are often recorded again for each property, so check those with only the same name.</p>
+      <ui:include src="/WEB-INF/holdings.xhtml"><ui:param name="list" value="#{notifyBean.otherProperties}"/><ui:param name="objecting" value="#{false}"/></ui:include>
+    </ui:fragment>
     <h2>Service of notice</h2>
     <h:form id="service" autocomplete="off">
       <p:dataTable id="attempts" value="#{notifyBean.attempts}" var="r" emptyMessage="No service recorded yet." size="small">

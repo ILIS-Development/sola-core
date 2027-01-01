@@ -5,7 +5,7 @@ from html import unescape
 BASE, PSQL = sys.argv[1].rstrip('/'), shlex.split(sys.argv[2])
 PW = secrets.token_urlsafe(12)
 OLD = hashlib.sha256(PW.encode()).hexdigest()
-PREFIX = {'create_job.py': 'zj', 'documents.py': 'zd', 'workflow.py': 'zw', 'notices.py': 'zn', 'sending.py': 'zm', 'asking.py': 'zi'}.get(sys.argv[0].split('/')[-1], 'zt')
+PREFIX = {'create_job.py': 'zj', 'documents.py': 'zd', 'workflow.py': 'zw', 'notices.py': 'zn', 'sending.py': 'zm', 'asking.py': 'zi', 'objections.py': 'zo'}.get(sys.argv[0].split('/')[-1], 'zt')
 results = []
 
 
@@ -31,7 +31,7 @@ def sql(text):
 
 
 def check(name, ok, detail=''):
-    results.append(ok)
+    results.append(bool(ok))
     print(('PASS  ' if ok else 'FAIL  ') + name + (f'  [{detail}]' if detail and not ok else ''))
 
 

@@ -109,8 +109,9 @@ try:
     for wrong in ({'type_input': ''}, {'means_input': ''}, {'text': ' '}):
         ask(jobs, about, **wrong)
         check(f'needed: {list(wrong)[0]}', 'write what is needed' in jobs.text and status(job) != 'requisitioned requisition', jobs.text[-300:])
-    ask(jobs, about, replyBy_input='')
-    check('the last day is needed if the kind has no usual time', one("period_length IS NULL", 'info_request_type', "code = 'information'") == 'f' or 'last day to reply' in jobs.text.lower() and last(f"application_id = '{job}'") == '', jobs.text[-300:])
+    sql(f"INSERT INTO application.info_request_type (code, display_value) VALUES ('{CODE}n', '{CODE} without')")
+    ask(jobs, about, type_input=CODE + 'n', replyBy_input='')
+    check('the last day is needed if the kind has no usual time', 'last day to reply' in jobs.text.lower() and last(f"application_id = '{job}'") == '', jobs.text[-300:])
     ask(jobs, about, replyBy_input=day(TODAY - timedelta(days=1)))
     check('it cannot be in the past', 'today or later' in jobs.text and last(f"application_id = '{job}'") == '', jobs.text[-300:])
     ask(jobs, about, person_input='someone-else')
@@ -159,10 +160,13 @@ try:
     # An objection, with two objectors
     sql(f"""INSERT INTO party.party (id, type_code, name, last_name, email, change_user) SELECT '{CODE}p' || i, 'naturalPerson', '{MARK}', 'P' || i, CASE i WHEN 1 THEN '{CODE}p1@example.org' END, 'zi' FROM generate_series(1, 2) i;
         INSERT INTO application.objection (id, service_id, nr, status_code, lodged_date, description, change_user) SELECT '{CODE}o' || i, '{task}', CASE WHEN i < 3 THEN 'ZI ' || i END, CASE i WHEN 3 THEN 'closed' ELSE 'open' END, now(), 'Too high', 'zi' FROM generate_series(1, 3) i;
+        INSERT INTO application.objection_property (objection_id, ba_unit_id, change_user) SELECT o, (SELECT min(id) FROM administrative.ba_unit WHERE status_code = 'current' AND classification_code IS NULL), 'zi' FROM unnest(ARRAY['{CODE}o1', '{CODE}o2', '{CODE}o3']) o;
         INSERT INTO application.objection_party (objection_id, party_id, change_user) SELECT o, p, 'zi' FROM unnest(ARRAY['{CODE}o1', '{CODE}o2', '{CODE}o3']) o, unnest(ARRAY['{CODE}p1', '{CODE}p2']) p""")
     o = [f'task={task}&objection={CODE}o{n}' for n in (1, 2, 3)]
     opage = [f'/objection.xhtml?task={task}&id={CODE}o{n}' for n in (1, 2, 3)]
-    check('asking an objector is offered, unless it is settled', 'infoRequests:ask' in work.get(opage[0]).raw and 'infoRequests:ask' not in work.get(opage[2]).raw and 'infoRequests:ask' not in jobs.get(opage[0]).raw)
+    seen = work.get(opage[0])
+    seen = [seen.status, seen.url, status(job), one('assignee_id', 'application', f"id = '{job}'"), one('status_code', 'service', f"id = '{task}'"), seen.text[-1500:]]
+    check('asking an objector is offered, unless it is settled', 'infoRequests:ask' in work.get(opage[0]).raw and 'infoRequests:ask' not in work.get(opage[2]).raw and 'infoRequests:ask' not in jobs.get(opage[0]).raw, seen)
     check('"Waiting for information" and "Lapsed" are not offered by hand', 'Lapsed' not in work.get(opage[0]).text and 'Waiting for information' not in work.text)
     work.submit(opage[0], 'objection', 'save', status_input='lapsed')
     check('nor accepted', objection(1) == 'open')
@@ -211,6 +215,7 @@ try:
             check('the standard text is there already', '#{request}' in Inputs(work.raw).values['ask:message'])
             ask(work, o[0], person_input=CODE + 'p2', means_input='email')
             check('a person without an address cannot be asked by email', 'no valid email address' in work.text and objection(1) == 'open', work.text[-300:])
+            sql(f"DELETE FROM application.objection_property WHERE objection_id = '{CODE}o1'")  # as in older records
             ask(work, o[0], person_input=CODE + 'p1', means_input='email', subject='Objection #{objection} #{property}')
             check('a field without a value is refused, and nothing is changed', '"property" has no value' in work.text and objection(1) == 'open' and sql(f"SELECT count(*) FROM system.email WHERE recipient LIKE '{CODE}%'") == '0', work.text[-300:])
             jobs.get('/request.xhtml?' + about)
@@ -245,6 +250,6 @@ finally:
         CREATE TEMP TABLE a AS SELECT address_id id FROM party.party WHERE id IN (SELECT id FROM who) AND address_id IS NOT NULL;
         DELETE FROM application.service WHERE application_id IN (SELECT id FROM j); DELETE FROM application.application WHERE id IN (SELECT id FROM j);
         DELETE FROM party.party WHERE id IN (SELECT id FROM who); DELETE FROM address.address WHERE id IN (SELECT id FROM a);
-        DELETE FROM application.info_request_type WHERE code = '{CODE}'; DELETE FROM application.email_template WHERE code = '{CODE}'""")
+        DELETE FROM application.info_request_type WHERE code IN ('{CODE}', '{CODE}n'); DELETE FROM application.email_template WHERE code = '{CODE}'""")
     clean()
 finish()
