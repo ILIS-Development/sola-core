@@ -1,5 +1,6 @@
 package org.sola.web;
 
+import jakarta.faces.application.FacesMessage;
 import jakarta.ejb.EJB;
 import jakarta.faces.context.FacesContext;
 import jakarta.faces.view.ViewScoped;
@@ -103,17 +104,22 @@ public class JobBean implements Serializable {
 
     public String start(Service task) {
         return TaskPage.attempt(() -> {
-            workflow.startTask(id, task.getId(), Labels.LANGUAGE);
+            warn(workflow.startTask(id, task.getId(), Labels.LANGUAGE));
             return pageOf(task) + ".xhtml?faces-redirect=true&task=" + task.getId();
         });
     }
 
     public String complete(Service task) {
-        return act(() -> workflow.completeTask(id, task.getId(), Labels.LANGUAGE));
+        return act(() -> warn(workflow.completeTask(id, task.getId(), Labels.LANGUAGE)));
     }
 
     public String reopen(Service task) {
-        return act(() -> workflow.reopenTask(id, task.getId(), Labels.LANGUAGE));
+        return act(() -> warn(workflow.reopenTask(id, task.getId(), Labels.LANGUAGE)));
+    }
+
+    /** Business rules that were not met, but did not stop the action. */
+    private static void warn(List<String> warnings) {
+        warnings.forEach(warning -> TaskPage.tell(FacesMessage.SEVERITY_WARN, warning));
     }
 
     private String act(Runnable action) {

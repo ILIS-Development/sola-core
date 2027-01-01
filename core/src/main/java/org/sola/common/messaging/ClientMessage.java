@@ -332,6 +332,26 @@ public class ClientMessage {
     public static final String CHECK_TIME_ZONE = CHECK + "134";
     /** clichck135 - It is not chosen which address or number was used. */
     public static final String CHECK_NOTICE_CONTACT = CHECK + "135";
+    /** clichck136 - Emails are not sent from here: that is switched off, or email is not one of the means of service. */
+    public static final String CHECK_EMAIL_OFF = CHECK + "136";
+    /** clichck137 - Fill in the subject and the message. */
+    public static final String CHECK_EMAIL_TEXT = CHECK + "137";
+    /** clichck138 - That document has no file that can be sent. */
+    public static final String CHECK_EMAIL_FILE = CHECK + "138";
+    /** clichck139 - The text has a field that is unknown, or that has no value on this job. Check the words between #{ and }. */
+    public static final String CHECK_EMAIL_FIELD = CHECK + "139";
+    /** clichck140 - The subject is too long. */
+    public static final String CHECK_EMAIL_SUBJECT = CHECK + "140";
+    /** clichck141 - This email has still to be sent, so it cannot be changed. You can delete it. */
+    public static final String CHECK_EMAIL_WAITING = CHECK + "141";
+    /** clichck142 - Fill in and save the mail account first. */
+    public static final String CHECK_EMAIL_SERVER = CHECK + "142";
+    /** clichck143 - Fill in the mail server, its port (1 to 65535) and a valid address to send from. */
+    public static final String CHECK_EMAIL_ACCOUNT = CHECK + "143";
+    /** clichck144 - Type the password of the mail account. It is needed again when the server, port, encryption or user changes. */
+    public static final String CHECK_EMAIL_PASSWORD = CHECK + "144";
+    /** clichck145 - The password cannot be saved: the application was started without a key to encrypt it with. */
+    public static final String CHECK_EMAIL_KEY = CHECK + "145";
     /** clichck110 - Only a lodged job can be changed. */
     public static final String CHECK_APP_NOT_EDITABLE = CHECK + "110";
     /**

@@ -4,29 +4,38 @@ import jakarta.annotation.security.RolesAllowed;
 import jakarta.ejb.EJB;
 import jakarta.ejb.Stateless;
 import jakarta.persistence.OptimisticLockException;
+import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
+import org.sola.common.ConfigConstants;
 import org.sola.common.RolesConstants;
 import org.sola.common.SOLAAccessException;
 import org.sola.common.SOLAException;
 import org.sola.common.StringUtility;
 import org.sola.common.messaging.ClientMessage;
 import org.sola.services.common.EntityAction;
+import org.sola.services.common.br.ValidationResult;
 import org.sola.services.common.ejbs.AbstractEJB;
 import org.sola.services.common.repository.CommonSqlProvider;
 import org.sola.services.common.repository.entities.AbstractReadOnlyEntity;
 import org.sola.services.common.repository.entities.AbstractVersionedEntity;
+import org.sola.services.digitalarchive.businesslogic.FileKind;
+import org.sola.services.digitalarchive.repository.entities.Document;
 import org.sola.services.ejb.administrative.businesslogic.AdministrativeEJBLocal;
 import org.sola.services.ejb.administrative.repository.entities.BaUnitBasic;
 import org.sola.services.ejb.application.repository.WorkflowSqlProvider;
@@ -52,12 +61,15 @@ import org.sola.services.ejb.application.repository.entities.Service;
 import org.sola.services.ejb.application.repository.entities.ServiceStatusType;
 import org.sola.services.ejb.party.businesslogic.PartyEJBLocal;
 import org.sola.services.ejb.party.repository.entities.Party;
+import org.sola.services.ejb.scheduler.businesslogic.MailQueueEJBLocal;
 import org.sola.services.ejb.search.businesslogic.SearchEJBLocal;
 import org.sola.services.ejb.search.repository.entities.PartySearchParams;
 import org.sola.services.ejb.search.repository.entities.PartySearchResult;
 import org.sola.services.ejb.source.repository.entities.Source;
 import org.sola.services.ejb.system.businesslogic.SystemEJBLocal;
+import org.sola.services.ejb.system.repository.entities.EmailTask;
 import org.sola.services.ejbs.admin.businesslogic.AdminEJBLocal;
+import org.sola.services.ejbs.admin.businesslogic.repository.entities.User;
 
 /**
  * The notification and objection tasks. The rules were in SOLA's desktop screens; here the server applies them. Every action starts from the task,
@@ -69,6 +81,7 @@ public class WorkflowEJB extends AbstractEJB implements WorkflowEJBLocal {
 
     private static final String NOTIFY = RolesConstants.SERVICE_START_NOTIFY;
     private static final String OBJECTIONS = RolesConstants.SERVICE_START_OBJECTIONS;
+    private static final Pattern EMAIL_ADDRESS = Pattern.compile("[^\\s@<>(),;:\"]+@[^\\s@<>(),;:\"]+\\.[^\\s@<>(),;:\"]+");
 
     @EJB
     private ApplicationEJBLocal applicationEJB;
@@ -82,6 +95,8 @@ public class WorkflowEJB extends AbstractEJB implements WorkflowEJBLocal {
     private SystemEJBLocal systemEJB;
     @EJB
     private AdminEJBLocal adminEJB;
+    @EJB
+    private MailQueueEJBLocal mailQueueEJB;
 
     @Override
     protected void postConstruct() {
@@ -121,23 +136,27 @@ public class WorkflowEJB extends AbstractEJB implements WorkflowEJBLocal {
 
     @Override
     @RolesAllowed(RolesConstants.APPLICATION_SERVICE_START)
-    public void startTask(String jobId, String taskId, String languageCode) {
+    public List<String> startTask(String jobId, String taskId, String languageCode) {
         Service task = actionableTask(jobId, taskId, ServiceStatusType.STATUS_LODGED);
-        applicationEJB.serviceActionStart(taskId, languageCode, task.getRowVersion());
+        return warnings(applicationEJB.serviceActionStart(taskId, languageCode, task.getRowVersion()));
     }
 
     @Override
     @RolesAllowed(RolesConstants.APPLICATION_SERVICE_COMPLETE)
-    public void completeTask(String jobId, String taskId, String languageCode) {
+    public List<String> completeTask(String jobId, String taskId, String languageCode) {
         Service task = actionableTask(jobId, taskId, ServiceStatusType.STATUS_LODGED, ServiceStatusType.STATUS_PENDING);
-        applicationEJB.serviceActionComplete(taskId, languageCode, task.getRowVersion());
+        return warnings(applicationEJB.serviceActionComplete(taskId, languageCode, task.getRowVersion()));
     }
 
     @Override
     @RolesAllowed(RolesConstants.APPLICATION_SERVICE_REVERT)
-    public void reopenTask(String jobId, String taskId, String languageCode) {
+    public List<String> reopenTask(String jobId, String taskId, String languageCode) {
         Service task = actionableTask(jobId, taskId, ServiceStatusType.STATUS_COMPLETED);
-        applicationEJB.serviceActionRevert(taskId, languageCode, task.getRowVersion());
+        return warnings(applicationEJB.serviceActionRevert(taskId, languageCode, task.getRowVersion()));
+    }
+
+    private static List<String> warnings(List<ValidationResult> results) {
+        return results == null ? List.of() : results.stream().filter(result -> !result.isSuccessful()).map(ValidationResult::getFeedback).toList();
     }
 
     private Application lodgedJob(String jobId) {
@@ -466,15 +485,108 @@ public class WorkflowEJB extends AbstractEJB implements WorkflowEJBLocal {
         Application job = workableJob(taskId, NOTIFY);
         checkAttempt(details);
         NotifyAttempt attempt = current(attempt(taskId, notifyId, details.id()), details.rowVersion());
+        require(!attempt.isWaiting(), ClientMessage.CHECK_EMAIL_WAITING);
         fill(attempt, details, details.addressUsed(), job);
         getRepository().saveEntity(attempt);
     }
 
     @Override
     @RolesAllowed(RolesConstants.SERVICE_START_NOTIFY)
-    public void removeAttempt(String taskId, String notifyId, String attemptId) {
+    public void removeAttempt(String taskId, String notifyId, String attemptId, int rowVersion) {
         workableJob(taskId, NOTIFY);
-        delete(attempt(taskId, notifyId, attemptId));
+        // If its email is being sent at this moment, this waits for the result; the entry has then changed, and stays
+        Map<String, Object> params = params("SELECT e.id FROM system.email e JOIN application.notify_attempt a ON a.email_id = e.id WHERE a.id = #{value} FOR UPDATE OF e");
+        params.put("value", attemptId);
+        String emailId = getRepository().getScalar(String.class, params);
+        NotifyAttempt attempt = current(attempt(taskId, notifyId, attemptId), rowVersion);
+        if (emailId != null) {
+            EmailTask email = systemEJB.getEmailTask(emailId);
+            email.setEntityAction(EntityAction.DELETE);
+            systemEJB.saveEmailTask(email);
+        }
+        delete(attempt);
+    }
+
+    @Override
+    public boolean isEmailOn() {
+        return mailQueueEJB.isEnabled() && getNoticeMeans(null).stream().anyMatch(means -> NotifyMethod.EMAIL.equals(means.getCode()) && "c".equals(means.getStatus()));
+    }
+
+    @Override
+    @RolesAllowed(RolesConstants.SERVICE_START_NOTIFY)
+    public EmailOutcome sendEmails(String taskId, Set<String> notifyIds, EmailDetails details) {
+        Application job = workableJob(taskId, NOTIFY);
+        require(isEmailOn(), ClientMessage.CHECK_EMAIL_OFF);
+        require(!notifyIds.isEmpty(), ClientMessage.CHECK_NOTICE_PEOPLE);
+        require(!StringUtility.isEmpty(details.subject()) && !StringUtility.isEmpty(details.message()), ClientMessage.CHECK_EMAIL_TEXT);
+        Document file = null;
+        if (details.documentId() != null) {
+            require(offeredDocuments(job, null).contains(details.documentId()), ClientMessage.CHECK_EMAIL_FILE);
+            file = applicationEJB.getDocumentFile(job.getId(), details.documentId());
+            require(file != null && FileKind.of(file.getBody()) != null, ClientMessage.CHECK_EMAIL_FILE);
+        }
+        // One at a time for a task, so that pressing the button twice does not send everything twice
+        Map<String, Object> lock = params("SELECT id FROM application.service WHERE id = #{value} FOR UPDATE");
+        lock.put("value", taskId);
+        getRepository().getScalar(String.class, lock);
+
+        ObjectionPeriod period = getObjectionPeriod(taskId, NOTIFY);
+        User sender = adminEJB.getCurrentUser();
+        boolean html = "html".equals(systemEJB.getSetting(ConfigConstants.EMAIL_BODY_FORMAT, "html"));
+        EmailOutcome outcome = new EmailOutcome(new LinkedHashSet<>(), new LinkedHashSet<>(), new LinkedHashSet<>());
+        for (String notifyId : notifyIds) {
+            Notify notify = found(getPersonToNotify(taskId, notifyId));
+            Party person = notify.getParty();
+            if (isProtected(notify) || person.getEmail() == null || !EMAIL_ADDRESS.matcher(person.getEmail().trim()).matches()) {
+                outcome.withoutAddress().add(notifyId);
+                continue;
+            }
+            List<NotifyAttempt> attempts = getRepository().getEntityList(NotifyAttempt.class, where("notify_id", notifyId));
+            if (attempts != null && attempts.stream().anyMatch(NotifyAttempt::isWaiting)) {
+                outcome.alreadyWaiting().add(notifyId);
+                continue;
+            }
+            String name = (StringUtility.empty(person.getName()) + " " + StringUtility.empty(person.getLastName())).trim();
+            Map<String, String> fields = new HashMap<>();
+            fields.put(NoticeText.NAME, name);
+            fields.put(NoticeText.JOB, job.getNr());
+            fields.put(NoticeText.CLOSING_DATE, period == null ? null : DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.ENGLISH)
+                    .format(Instant.ofEpochMilli(period.getClosingDate().getTime()).atZone(ZoneId.systemDefault())));
+            String subject = NoticeText.fill(details.subject(), fields).replaceAll("\\p{Cntrl}+", " ").trim();
+            String message = NoticeText.fill(details.message(), fields);
+            require(subject.length() <= 250, ClientMessage.CHECK_EMAIL_SUBJECT);
+
+            EmailTask email = new EmailTask();
+            email.setId(generateId());
+            email.setRecipient(person.getEmail().trim());
+            email.setRecipientName(name);
+            email.setSubject(subject);
+            email.setBody(html ? NoticeText.toHtml(message) : message);
+            email.setTimeToSend(new Date());
+            email.setAttempt(1);
+            if (file != null) {
+                FileKind kind = FileKind.of(file.getBody());
+                email.setAttachment(file.getBody());
+                email.setAttachmentMimeType(kind.getMimeType());
+                email.setAttachmentName("document-" + StringUtility.empty(file.getNr()).replaceAll("[^0-9A-Za-z-]", "") + "." + kind.getExtension());
+            }
+            systemEJB.saveEmailTask(email);
+
+            NotifyAttempt attempt = new NotifyAttempt();
+            attempt.setId(generateId());
+            attempt.setNotifyId(notifyId);
+            attempt.setMethodCode(NotifyMethod.EMAIL);
+            attempt.setServedDate(new Date());
+            attempt.setAddressUsed(email.getRecipient());
+            attempt.setServedBy((StringUtility.empty(sender.getFirstName()) + " " + StringUtility.empty(sender.getLastName())).trim());
+            attempt.setResultCode(NotifyAttempt.WAITING);
+            attempt.setEmailId(email.getId());
+            // The email leaves the queue once it is sent, so this is the record of what it said
+            attempt.setNotes("Subject: " + subject + (file == null ? "" : "\nAttached: " + email.getAttachmentName()) + "\n\n" + message);
+            getRepository().saveEntity(attempt);
+            outcome.queued().add(notifyId);
+        }
+        return outcome;
     }
 
     /** An attempt the user may change: not one about a protected person, as they are not shown all of it. */
