@@ -14,7 +14,9 @@ import java.util.stream.Collectors;
 import org.sola.services.common.repository.entities.AbstractCodeEntity;
 import org.sola.services.ejb.administrative.repository.entities.BaUnitBasic;
 import org.sola.services.ejb.application.businesslogic.ApplicationEJBLocal;
+import org.sola.services.ejb.application.businesslogic.InfoRequestEJBLocal;
 import org.sola.services.ejb.application.businesslogic.WorkflowEJBLocal;
+import org.sola.services.ejb.application.repository.entities.InfoRequest;
 import org.sola.services.ejb.party.repository.entities.Party;
 
 /** Turns stored codes such as "lodged" into the words shown on screen. */
@@ -31,6 +33,8 @@ public class Labels implements Serializable {
     private transient SourceEJBLocal sources;
     @EJB
     private transient WorkflowEJBLocal workflow;
+    @EJB
+    private transient InfoRequestEJBLocal requests;
 
     private final Map<String, String> jobStatus = new HashMap<>();
     private final Map<String, String> service = new HashMap<>();
@@ -40,6 +44,7 @@ public class Labels implements Serializable {
     private final Map<String, String> objectionStatus = new HashMap<>();
     private final Map<String, String> means = new HashMap<>();
     private final Map<String, String> proof = new HashMap<>();
+    private final Map<String, String> requestType = new HashMap<>();
 
     @PostConstruct
     void load() {
@@ -51,6 +56,7 @@ public class Labels implements Serializable {
         fill(objectionStatus, workflow.getObjectionStatuses(LANGUAGE));
         fill(means, workflow.getNoticeMeans(LANGUAGE));
         fill(proof, workflow.getNoticeProofs(LANGUAGE));
+        fill(requestType, requests.getTypes(LANGUAGE));
     }
 
     private static void fill(Map<String, String> labels, List<? extends AbstractCodeEntity> codes) {
@@ -96,6 +102,32 @@ public class Labels implements Serializable {
 
     public String result(String code) {
         return AttemptForm.RESULTS.getOrDefault(code, code);
+    }
+
+    public String requestType(String code) {
+        return requestType.getOrDefault(code, code);
+    }
+
+    /** How a request for information stands, in a few words. */
+    public String request(InfoRequest request) {
+        if (!request.isWaiting()) {
+            return InfoRequest.ANSWERED.equals(request.getStatusCode()) ? "Answered" : InfoRequest.LAPSED.equals(request.getStatusCode()) ? "Lapsed" : "Cancelled";
+        }
+        long days = request.getDaysLeft();
+        String when = days < 0 ? "Overdue by " + days(-days) : days == 0 ? "Waiting, last day is today" : "Waiting, " + days(days) + " left";
+        return when + ("notSent".equals(request.getEmailResult()) ? ". The email was not sent" : "");
+    }
+
+    private static String days(long count) {
+        return count == 1 ? "1 day" : count + " days";
+    }
+
+    public String emailResult(InfoRequest request) {
+        return switch (request.getEmailResult()) {
+            case "waiting" -> "Waiting to be sent";
+            case "sent" -> "Sent";
+            default -> "Not sent" + (request.getEmailError() == null ? "" : ": " + request.getEmailError());
+        };
     }
 
     /** A person's name. Someone the user is not cleared to see at all is not loaded. */

@@ -32,6 +32,7 @@ import org.sola.services.common.EntityAction;
 import org.sola.services.common.LocalInfo;
 import org.sola.services.common.ejbs.AbstractEJB;
 import org.sola.services.common.repository.CommonSqlProvider;
+import org.sola.services.ejb.application.repository.entities.InfoRequest;
 import org.sola.services.ejb.application.repository.entities.NotifyAttempt;
 import org.sola.services.ejb.system.businesslogic.SystemEJBLocal;
 import org.sola.services.ejb.system.repository.entities.EmailTask;
@@ -128,13 +129,20 @@ public class MailQueueEJB extends AbstractEJB implements MailQueueEJBLocal {
         return StringUtility.isEmpty(last.getMessage()) ? last.getClass().getSimpleName() : last.getMessage().trim();
     }
 
-    /** Puts the result on the attempt to serve a notice that the email belongs to, if it does. */
+    /** Puts the result on the attempt to serve a notice, or the request for information, that the email belongs to, if it does. */
     private void record(String emailId, String error) {
         Map<String, Object> params = new HashMap<>();
         params.put(CommonSqlProvider.PARAM_WHERE_PART, "email_id = #{value}");
         params.put("value", emailId);
         NotifyAttempt attempt = getRepository().getEntity(NotifyAttempt.class, params);
         if (attempt == null) {
+            InfoRequest request = getRepository().getEntity(InfoRequest.class, params);
+            if (request != null) {
+                request.setParty(null);
+                request.setEmailResult(error == null ? NotifyAttempt.SENT : NotifyAttempt.NOT_SENT);
+                request.setEmailError(error);
+                getRepository().saveEntity(request);
+            }
             return;
         }
         attempt.setServedDate(new Date());

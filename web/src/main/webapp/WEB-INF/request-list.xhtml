@@ -1,0 +1,11 @@
+<ui:composition xmlns:ui="jakarta.faces.facelets" xmlns:h="jakarta.faces.html" xmlns:f="jakarta.faces.core" xmlns:p="primefaces">
+  <p:dataTable id="requests" value="#{list}" var="r" emptyMessage="#{empty none ? 'Nobody was asked for anything.' : none}" size="small">
+    <p:column headerText="Job" rendered="#{all}"><h:link outcome="/job" value="#{r.jobNr}"><f:param name="id" value="#{r.applicationId}"/></h:link></p:column>
+    <p:column headerText="Request"><h:link outcome="/request" value="#{labels.requestType(r.typeCode)}"><f:param name="id" value="#{r.id}"/></h:link></p:column>
+    <p:column headerText="About" rendered="#{!one}">#{r.objectionId == null ? 'The job' : 'Objection '.concat(empty r.objectionNr ? 'without reference' : r.objectionNr)}</p:column>
+    <p:column headerText="Who was asked">#{labels.person(r.party)}</p:column>
+    <p:column headerText="Asked"><h:outputText value="#{r.askedDate}"><f:convertDateTime pattern="d MMM yyyy" timeZone="#{labels.timeZone}"/></h:outputText></p:column>
+    <p:column headerText="Reply by"><h:outputText value="#{r.replyBy}"><f:convertDateTime pattern="d MMM yyyy" timeZone="#{labels.timeZone}"/></h:outputText></p:column>
+    <p:column headerText="Status">#{labels.request(r)}</p:column>
+  </p:dataTable>
+</ui:composition>

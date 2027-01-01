@@ -1,0 +1,16 @@
+<ui:composition template="/WEB-INF/page.xhtml" xmlns:ui="jakarta.faces.facelets" xmlns:h="jakarta.faces.html" xmlns:f="jakarta.faces.core" xmlns:p="primefaces">
+  <ui:define name="title">Waiting for replies</ui:define>
+  <ui:define name="content">
+    <f:metadata><f:viewParam name="from" value="#{requestsBean.from}"/><f:viewAction action="#{requestsBean.load}"/></f:metadata>
+    <h1>Waiting for replies</h1>
+    <p>People who were asked for information or corrections and have still to reply, the earliest date first. Nothing lapses by itself: open a request to record the reply, give more time, or let it lapse.</p>
+    <p><h:outputText id="total" value="#{requestsBean.total} waiting"/></p>
+    <h:form id="waiting">
+      <ui:include src="/WEB-INF/request-list.xhtml"><ui:param name="list" value="#{requestsBean.waiting}"/><ui:param name="all" value="#{true}"/><ui:param name="one" value="#{false}"/><ui:param name="none" value="Nobody has still to reply."/></ui:include>
+    </h:form>
+    <div class="actions">
+      <h:link id="previous" outcome="/requests" value="Previous 50" rendered="#{requestsBean.from gt 0}"><f:param name="from" value="#{requestsBean.previous}"/></h:link>
+      <h:link id="next" outcome="/requests" value="Next 50" rendered="#{requestsBean.next lt requestsBean.total}"><f:param name="from" value="#{requestsBean.next}"/></h:link>
+    </div>
+  </ui:define>
+</ui:composition>

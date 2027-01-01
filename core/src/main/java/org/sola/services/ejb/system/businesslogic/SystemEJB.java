@@ -306,6 +306,14 @@ public class SystemEJB extends AbstractEJB implements SystemEJBLocal {
         return getRepository().getEntityList(BrValidation.class, params);
     }
 
+    @Override
+    public List<BrValidation> getBrForInfoRequest() {
+        Map<String, Object> params = new HashMap<>();
+        params.put(CommonSqlProvider.PARAM_WHERE_PART, "target_code = 'info_request'");
+        params.put(CommonSqlProvider.PARAM_ORDER_BY_PART, BrValidation.QUERY_ORDERBY_ORDEROFEXECUTION);
+        return getRepository().getEntityList(BrValidation.class, params);
+    }
+
     /**
      * Retrieves the business rules required to validate the printing of public
      * display report for a certain last part. <br/>

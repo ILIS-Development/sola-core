@@ -37,6 +37,11 @@ Neither application had these. All generic: the choices, lengths and time zone a
 | Objection period | Set on a job, from the usual period of the process chosen (days or months) or by hand. Late objections are saved with a warning, then accepted or declined with a reason | The same |
 | Code lists | Means of service, proof of service and objection periods by process, edited on screen with Web Admin's role `ManageRefdata`. Ordinary SOLA code list tables. Not kept in memory, so changes count at once | `CodeListEJB` |
 | Time zone | Setting `time-zone`, on screen with Web Admin's role `ManageSettings`. SOLA itself follows the clock of the server | `LocalTimeEJB` |
+| Email templates | Standard texts, chosen and changed by the user before sending. Edited with the code lists. A field that is unknown where the text is used is refused | `db/06-information-requests.sql`, `test/asking.py` |
+| Asking for information or corrections | One person is asked, about a job or an objection, with a last day to reply. About a job it uses SOLA's own actions: requisition (on hold), resubmit, lapse. About an objection only that objection waits, with the new statuses "Waiting for information" and "Lapsed". The request and reply are on its timeline | `InfoRequestEJB`, the same |
+| Lapsing | SOLA lets a user lapse a requisitioned job at any moment. Here the business rules for the target `info_request` decide: the last day has passed, and an email from the system did go out. Nothing lapses by itself. An implementation can change the rules or make them warnings | The same |
+| Role `ApplnLapse` | The code of both applications asks for it, but neither database has it. Added, for the groups that may withdraw a job, as in Registry's desktop | The same |
+| Protected code list entries | After SOLA's record security: a mark on the entry, and the role `ManageProtected` to change it or the mark. Shipped for objection periods, kinds of request, the means "Email" and the two statuses above. The database refuses a change by any other program. Given to groups that manage users and roles | The same |
 
 These screens are here because the released Web Admin checks the old password hashes, which sola-core wipes at a user's first login (read from the code, not tried).
 

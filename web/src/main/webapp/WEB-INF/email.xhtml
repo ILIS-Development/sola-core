@@ -1,0 +1,10 @@
+<ui:composition xmlns:ui="jakarta.faces.facelets" xmlns:h="jakarta.faces.html" xmlns:f="jakarta.faces.core" xmlns:p="primefaces">
+  <p><h:outputText value="These are filled in: #{email.fields}"/></p>
+  <div class="add">
+    <div><p:outputLabel for="template" value="Standard text"/><p:selectOneMenu id="template" value="#{email.template}"><f:selectItem itemLabel="None" itemValue=""/><f:selectItems value="#{email.templates}" var="t" itemLabel="#{t.displayValue}" itemValue="#{t.code}"/></p:selectOneMenu></div>
+    <p:commandButton id="useTemplate" value="Use this text" action="#{email.useTemplate}" ajax="false" styleClass="ui-button-secondary"/>
+  </div>
+  <div class="fields wide"><div><p:outputLabel for="subject" value="Subject *"/><p:inputText id="subject" value="#{email.subject}" maxlength="150"/></div></div>
+  <div class="fields wide"><div><p:outputLabel for="message" value="Message *"/><h:inputTextarea id="message" value="#{email.message}" rows="10"/></div></div>
+  <div class="fields wide"><div><p:outputLabel for="attachment" value="Attach (add it on the job first)"/><p:selectOneMenu id="attachment" value="#{email.attachment}"><f:selectItem itemLabel="None" itemValue=""/><f:selectItems value="#{documents}"/></p:selectOneMenu></div></div>
+</ui:composition>

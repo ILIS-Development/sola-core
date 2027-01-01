@@ -42,6 +42,7 @@ public class SettingsBean implements Serializable {
     private MailAccount.Security security = MailAccount.Security.STARTTLS;
     private String senderAddress;
     private String senderName;
+    private String contact;
     private String user;
     private transient String password;
     private String testAddress;
@@ -58,6 +59,7 @@ public class SettingsBean implements Serializable {
                 senderAddress = saved.senderAddress();
                 senderName = saved.senderName();
                 user = saved.user();
+                contact = saved.contact();
             }
         } else {
             TaskPage.refuse(HttpServletResponse.SC_FORBIDDEN);
@@ -82,7 +84,7 @@ public class SettingsBean implements Serializable {
 
     public String saveAccount() {
         return TaskPage.attempt(() -> {
-            account.saveAccount(new MailAccount(host, port, security, senderAddress, senderName, user, password));
+            account.saveAccount(new MailAccount(host, port, security, senderAddress, senderName, user, password, contact));
             TaskPage.tell("The mail account is saved. To check it, send a test email.");
             return "/settings.xhtml?faces-redirect=true";
         });
@@ -178,6 +180,14 @@ public class SettingsBean implements Serializable {
 
     public void setSenderName(String senderName) {
         this.senderName = senderName;
+    }
+
+    public String getContact() {
+        return contact;
+    }
+
+    public void setContact(String contact) {
+        this.contact = contact;
     }
 
     public String getUser() {

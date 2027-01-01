@@ -8,6 +8,7 @@ import org.sola.services.common.ejbs.AbstractEJBLocal;
 import org.sola.services.ejb.administrative.repository.entities.BaUnitBasic;
 import org.sola.services.ejb.application.repository.entities.Application;
 import org.sola.services.ejb.application.repository.entities.Authority;
+import org.sola.services.ejb.application.repository.entities.EmailTemplate;
 import org.sola.services.ejb.application.repository.entities.Notify;
 import org.sola.services.ejb.application.repository.entities.NotifyAttempt;
 import org.sola.services.ejb.application.repository.entities.NotifyMethod;
@@ -76,6 +77,9 @@ public interface WorkflowEJBLocal extends AbstractEJBLocal {
 
     /** Whether emails can be sent: the service is switched on, and email is one of the means of service in use. */
     boolean isEmailOn();
+
+    /** The standard texts offered for this use. Those switched off are left out. */
+    List<EmailTemplate> getEmailTemplates(TemplateUse use, String languageCode);
 
     /** Puts an email in the queue for each person with an address, and records it as an attempt to serve the notice. */
     EmailOutcome sendEmails(String taskId, Set<String> notifyIds, EmailDetails details);

@@ -1,5 +1,6 @@
 package org.sola.web;
 
+import jakarta.ejb.EJB;
 import jakarta.faces.application.FacesMessage;
 import jakarta.faces.model.SelectItem;
 import jakarta.faces.view.ViewScoped;
@@ -10,11 +11,15 @@ import java.io.IOException;
 import java.util.Comparator;
 import java.util.Date;
 import java.util.List;
+import java.util.Set;
 import org.sola.common.RolesConstants;
 import org.sola.services.ejb.administrative.repository.entities.BaUnitBasic;
+import org.sola.services.ejb.application.businesslogic.InfoRequestEJBLocal;
 import org.sola.services.ejb.application.businesslogic.ObjectionDetails;
+import org.sola.services.ejb.application.businesslogic.WorkflowEJB;
 import org.sola.services.ejb.application.repository.entities.Application;
 import org.sola.services.ejb.application.repository.entities.Authority;
+import org.sola.services.ejb.application.repository.entities.InfoRequest;
 import org.sola.services.ejb.application.repository.entities.Objection;
 import org.sola.services.ejb.application.repository.entities.ObjectionComment;
 import org.sola.services.ejb.application.repository.entities.ObjectionPeriod;
@@ -27,6 +32,8 @@ import org.sola.services.ejb.source.repository.entities.Source;
 @ViewScoped
 public class ObjectionBean extends TaskPage {
 
+    @EJB
+    private transient InfoRequestEJBLocal requests;
     @Inject
     private Labels labels;
 
@@ -54,6 +61,7 @@ public class ObjectionBean extends TaskPage {
     private String[] documents = {};
     private String comment;
     private String commentId;
+    private List<InfoRequest> requestList = List.of();
 
     public ObjectionBean() {
         super(RolesConstants.SERVICE_START_OBJECTIONS);
@@ -73,7 +81,10 @@ public class ObjectionBean extends TaskPage {
             refuse(HttpServletResponse.SC_FORBIDDEN);
             return;
         }
-        statuses = workflow.getObjectionStatuses(Labels.LANGUAGE);
+        // Two statuses are set by a request for information, not by hand
+        String now = objection == null ? null : objection.getStatusCode();
+        statuses = workflow.getObjectionStatuses(Labels.LANGUAGE).stream().filter(item -> item.getCode().equals(now) || !Set.of("infoRequested", "lapsed").contains(item.getCode())).toList();
+        requestList = objection == null ? List.of() : requests.getRequests(getJobId()).stream().filter(item -> getId().equals(item.getObjectionId())).toList();
         authorities = workflow.getAuthorities(Labels.LANGUAGE);
         person = new PersonChoice(external());
         List<BaUnitBasic> linked = objection == null ? null : objection.getPropertyList();
@@ -164,6 +175,14 @@ public class ObjectionBean extends TaskPage {
             workflow.removeComment(getTask(), getId(), entryId);
             return here(getId());
         });
+    }
+
+    public List<InfoRequest> getRequests() {
+        return requestList;
+    }
+
+    public boolean isAskable() {
+        return isWorkable() && getId() != null && !objectors.isEmpty() && !WorkflowEJB.SETTLED.contains(status);
     }
 
     public boolean isLate() {

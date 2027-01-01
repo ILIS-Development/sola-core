@@ -3,7 +3,7 @@
   <ui:define name="content">
     <f:metadata><f:viewParam name="list" value="#{codeListsBean.list}" converterMessage="There is no such list."/><f:viewAction action="#{codeListsBean.load}"/></f:metadata>
     <h1>Code lists</h1>
-    <p>The choices offered on screen. One that is switched off is no longer offered, but records that have it keep it.</p>
+    <p>The choices offered on screen. One that is switched off is no longer offered, but records that have it keep it. Deadlines or the system itself depend on the protected ones: changing those needs a separate role.</p>
     <h:form id="pick"><div class="add">
       <div><p:outputLabel for="list" value="List"/><p:selectOneMenu id="list" value="#{codeListsBean.list}"><f:selectItems value="#{codeListsBean.lists}" var="l" itemLabel="#{l.label}" itemValue="#{l}"/></p:selectOneMenu></div>
       <p:commandButton id="show" value="Show" action="#{codeListsBean.show}" ajax="false" styleClass="ui-button-secondary"/>
@@ -15,9 +15,11 @@
         <p:column headerText="Name">#{r.displayValue}</p:column>
         <p:column headerText="Description">#{r.description}</p:column>
         <p:column headerText="Usual length" rendered="#{codeListsBean.periods}">#{r.periodLength == null ? 'Not set' : r.periodLength} #{r.periodLength == null ? '' : r.lengthUnit.concat(r.periodLength == 1 ? '' : 's')}</p:column>
+        <p:column headerText="Used for" rendered="#{codeListsBean.templates}">#{codeListsBean.useLabel(r.useCode)}</p:column>
         <p:column headerText="Code">#{r.code}</p:column>
         <p:column headerText="Offered">#{r.status == 'c' ? 'Yes' : 'Switched off'}</p:column>
-        <p:column headerText=""><p:commandButton value="Change" action="#{codeListsBean.edit(r)}" ajax="false" immediate="true" styleClass="ui-button-secondary"><p:resetInput target="@form"/></p:commandButton></p:column>
+        <p:column headerText="Protected">#{r.locked ? 'Yes' : ''}</p:column>
+        <p:column headerText=""><p:commandButton value="Change" rendered="#{!r.locked or codeListsBean.guardian}" action="#{codeListsBean.edit(r)}" ajax="false" immediate="true" styleClass="ui-button-secondary"><p:resetInput target="@form"/></p:commandButton></p:column>
       </p:dataTable>
       <h2>#{codeListsBean.changing ? 'Change '.concat(codeListsBean.name) : 'Add an entry'}</h2>
       <div class="fields">
@@ -27,10 +29,18 @@
           <div><p:outputLabel for="length" value="Usual length"/><p:inputText id="length" value="#{codeListsBean.length}" maxlength="4" converterMessage="The length has to be a whole number."/></div>
           <div><p:outputLabel for="unit" value="Days or months"/><p:selectOneMenu id="unit" value="#{codeListsBean.unit}"><f:selectItem itemLabel="Days" itemValue="day"/><f:selectItem itemLabel="Months" itemValue="month"/></p:selectOneMenu></div>
         </ui:fragment>
+        <ui:fragment rendered="#{codeListsBean.templates}"><div><p:outputLabel for="use" value="Used for *"/><p:selectOneMenu id="use" value="#{codeListsBean.use}"><f:selectItem itemLabel="Choose..." itemValue="#{null}"/><f:selectItems value="#{codeListsBean.uses}" var="u" itemLabel="#{u.label}" itemValue="#{u}"/></p:selectOneMenu></div></ui:fragment>
         <div><p:outputLabel for="active" value="Offered on screen"/><p:selectOneMenu id="active" value="#{codeListsBean.active}"><f:selectItem itemLabel="Yes" itemValue="true"/><f:selectItem itemLabel="No, switched off" itemValue="false"/></p:selectOneMenu></div>
+        <ui:fragment rendered="#{codeListsBean.guardian}"><div><p:outputLabel for="locked" value="Protected"/><p:selectOneMenu id="locked" value="#{codeListsBean.locked}"><f:selectItem itemLabel="No" itemValue="false"/><f:selectItem itemLabel="Yes" itemValue="true"/></p:selectOneMenu></div></ui:fragment>
       </div>
       <div class="fields wide"><div><p:outputLabel for="description" value="Description"/><h:inputTextarea id="description" value="#{codeListsBean.description}" rows="2"/></div></div>
-      <div class="actions"><p:commandButton id="save" value="#{codeListsBean.changing ? 'Save the change' : 'Add to the list'}" action="#{codeListsBean.save}" ajax="false"/>
+      <ui:fragment rendered="#{codeListsBean.templates}">
+        <div class="fields wide"><div><p:outputLabel for="subject" value="Subject *"/><p:inputText id="subject" value="#{codeListsBean.subject}" maxlength="150"/></div></div>
+        <div class="fields wide"><div><p:outputLabel for="message" value="Message *"/><h:inputTextarea id="message" value="#{codeListsBean.message}" rows="12"/></div></div>
+        <p>These can be filled in:</p>
+        <ul><ui:repeat value="#{codeListsBean.uses}" var="u"><li><h:outputText value="#{u.label}: #{codeListsBean.fields(u)}"/></li></ui:repeat></ul>
+      </ui:fragment>
+      <div class="actions"><p:commandButton id="save" value="#{codeListsBean.changing ? 'Save the change' : 'Add to the list'}" action="#{codeListsBean.save}" ajax="false" onclick="#{codeListsBean.question}"/>
         <h:link id="cancel" value="Cancel" outcome="/code-lists" rendered="#{codeListsBean.changing}"><f:param name="list" value="#{codeListsBean.list}"/></h:link></div>
     </h:form>
   </ui:define>

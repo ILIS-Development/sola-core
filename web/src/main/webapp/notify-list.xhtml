@@ -41,10 +41,8 @@
         <h2>Send an email to the people ticked</h2>
         <h:outputText id="emailOff" value="Emails are not sent from here at present." rendered="#{!notifyListBean.emailOn}"/>
         <ui:fragment rendered="#{notifyListBean.emailOn}">
-          <p>It goes to the email address in each person's record, and is recorded as service by email. <h:outputText value="These are filled in for each person: #{notifyListBean.fields}"/></p>
-          <div class="fields wide"><div><p:outputLabel for="subject" value="Subject *"/><p:inputText id="subject" value="#{notifyListBean.subject}" maxlength="150"/></div></div>
-          <div class="fields wide"><div><p:outputLabel for="message" value="Message *"/><h:inputTextarea id="message" value="#{notifyListBean.message}" rows="8"/></div></div>
-          <div class="fields wide"><div><p:outputLabel for="attachment" value="Attach (add it on the job first)"/><p:selectOneMenu id="attachment" value="#{notifyListBean.attachment}"><f:selectItem itemLabel="None" itemValue=""/><f:selectItems value="#{notifyListBean.attempt.documents}"/></p:selectOneMenu></div></div>
+          <p>It goes to the email address in each person's record, and is recorded as service by email.</p>
+          <ui:include src="/WEB-INF/email.xhtml"><ui:param name="email" value="#{notifyListBean.email}"/><ui:param name="documents" value="#{notifyListBean.attempt.documents}"/></ui:include>
           <div class="actions"><p:commandButton id="send" value="Send the email" action="#{notifyListBean.send}" ajax="false" onclick="if (!confirm('Send this email to the people ticked?')) return false;"/></div>
         </ui:fragment>
       </ui:fragment>

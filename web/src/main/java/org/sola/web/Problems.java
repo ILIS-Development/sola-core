@@ -27,8 +27,8 @@ final class Problems {
             }
         }
         for (Throwable cause = ex; cause != null; cause = cause.getCause()) {
-            if (cause instanceof SOLAException && cause.getMessage() != null && cause.getMessage().startsWith("clichck")) {
-                return MessageUtility.getLocalizedMessageText(cause.getMessage(), Labels.LANGUAGE);
+            if (cause instanceof SOLAException refused && cause.getMessage() != null && cause.getMessage().startsWith("clichck")) {
+                return MessageUtility.getLocalizedMessageText(cause.getMessage(), Labels.LANGUAGE, refused.getMessageParameters());
             }
         }
         throw ex;
