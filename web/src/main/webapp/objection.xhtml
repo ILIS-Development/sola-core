@@ -18,18 +18,18 @@
         <div class="fields"><div><p:outputLabel for="property" value="The property objected about *"/>
           <p:selectOneMenu id="property" value="#{objectionBean.property}" disabled="#{!objectionBean.workable}" filter="true" filterMatchMode="contains"><f:selectItem itemLabel="Choose..." itemValue=""/><f:selectItems value="#{objectionBean.propertyItems}"/><p:ajax listener="#{objectionBean.chooseProperty}" process="@this" update="holders"/></p:selectOneMenu></div></div>
         <h:panelGroup layout="block" styleClass="add" rendered="#{objectionBean.workable and objectionBean.looking}">
-          <div><p:outputLabel for="propertySearch" value="#{objectionBean.manyProperties ? 'Too many on this job to list. Reference, or name of an owner' : 'Not in the list? Reference, or name of an owner'}"/><p:inputText id="propertySearch" value="#{objectionBean.propertySearch}" maxlength="100"/></div>
+          <div><p:outputLabel for="propertySearch" value="#{objectionBean.manyProperties ? 'Too many on this job to list. Reference, or name of an owner or State Landholder' : 'Not in the list? Reference, or name of an owner or State Landholder'}"/><p:inputText id="propertySearch" value="#{objectionBean.propertySearch}" maxlength="100"/></div>
           <p:commandButton id="findProperty" value="Find property" action="#{objectionBean.findProperty}" process="@this propertySearch property" update="about" styleClass="ui-button-secondary"/>
           <h:outputText id="searchResult" value="#{objectionBean.searchResult}"/>
         </h:panelGroup>
         <h:panelGroup id="holders" layout="block">
-          <p:dataTable id="rightHolders" value="#{objectionBean.rightHolders}" var="r" emptyMessage="No owners or other right holders are recorded." size="small" rendered="#{objectionBean.looking and objectionBean.property != null}">
-            <p:column headerText="Owner or right holder">#{empty r.partyId ? 'Restricted' : r.person}</p:column>
+          <p:dataTable id="rightHolders" value="#{objectionBean.rightHolders}" var="r" emptyMessage="No right holders are recorded." size="small" rendered="#{objectionBean.looking and objectionBean.property != null}">
+            <p:column headerText="Right holder">#{empty r.partyId ? 'Restricted' : r.person}</p:column>
             <p:column headerText="Right">#{r.right}</p:column>
             <p:column headerText="Share">#{r.share}</p:column>
             <p:column headerText="" rendered="#{objectionBean.workable and objectionBean.id != null}"><p:commandButton value="Add as objector" rendered="#{objectionBean.isAddable(r)}" action="#{objectionBean.addRightHolder(r.partyId)}" ajax="false" immediate="true" styleClass="ui-button-secondary"/></p:column>
           </p:dataTable>
-          <ui:fragment rendered="#{objectionBean.id == null and objectionBean.fromNames == null}"><div class="fields"><div><p:outputLabel for="objector" value="Objector, for all owners of the property"/>
+          <ui:fragment rendered="#{objectionBean.id == null and objectionBean.fromNames == null}"><div class="fields"><div><p:outputLabel for="objector" value="Objector, for all owners or State Landholders"/>
             <p:selectOneMenu id="objector" value="#{objectionBean.objector}"><f:selectItem itemLabel="Someone else: add after saving" itemValue=""/><f:selectItems value="#{objectionBean.objectorItems}"/></p:selectOneMenu></div></div></ui:fragment>
           <p:outputPanel id="from" rendered="#{objectionBean.fromNames != null}">Objector: #{objectionBean.fromNames}, as in the objection this was started from.</p:outputPanel>
         </h:panelGroup>
@@ -58,7 +58,7 @@
     </h:form>
     <ui:fragment rendered="#{objectionBean.id != null}">
     <h2>Objector</h2>
-    <p>The objector acts for all owners of the property.</p>
+    <p>The objector acts for all owners or State Landholders of the property.</p>
     <h:form id="objectors">
       <p:dataTable id="list" value="#{objectionBean.objectors}" var="r" emptyMessage="Nobody recorded yet." size="small">
         <p:column headerText="Person">#{labels.person(r)}</p:column>

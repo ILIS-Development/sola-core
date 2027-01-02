@@ -77,7 +77,7 @@ try:
     back = cancel and Browser.get(work, unescape(cancel.group(1))[len('/sola'):])
     check('Cancel goes back to the list, and nothing is saved', back and 'Record an objection' in back.text and one('count(*)', 'objection', f"service_id = '{task}'") == '0', cancel)
     work.get(new)
-    held = part(work, 'Owner or right holder', 'Objector, for all')
+    held = part(work, 'Right holder', 'Objector, for all')
     check('its owners are shown, with shares', rows(work, 'Ann', '1/3') and rows(work, 'Bob', '2/3'), held)
     check('and other right holders, after the owners, as plain text', rows(work, 'Len <b>', 'Lease') and '<b>' + CODE not in work.raw and held.index('Bob') < held.index('Len'), held)
     save(work, new, property_input='')
@@ -87,7 +87,7 @@ try:
     check('it is saved with its property and its objector at once', about(first) == P[1] and one('party_id', 'objection_party', f"objection_id = '{first}'") == WHO['ann'], work.text[-300:])
     check('the list shows the property', rows(work.get(olist), 'ZO 1', f'{CODE} 1'))
     work.get(page(first))
-    check('the page says for whom the objector acts', 'acts for all owners' in work.text)
+    check('the page says for whom the objector acts', 'acts for all owners or State Landholders' in work.text)
 
     # Other properties of the objector
     others = part(work, 'Other properties of the objector', 'Requests for information')
@@ -127,7 +127,7 @@ try:
         work.get(new).submit(new, 'objection', 'findProperty', propertySearch=text)
         check(f'not found: {why}', 'Nothing found' in work.text, work.text[-300:])
     work.get(new).submit(new, 'objection', 'findProperty', propertySearch=f'{CODE} 5')
-    check('a protected owner has no name there', rows(work, 'Restricted', 'Owner') and 'Hidden' not in work.text and WHO['hid'] not in work.raw, part(work, 'Owner or right holder', 'Objector, for'))
+    check('a protected owner has no name there', rows(work, 'Restricted', 'Owner') and 'Hidden' not in work.text and WHO['hid'] not in work.raw, part(work, 'Right holder', 'Objector, for'))
     check('someone with a higher classification is not listed', 'Secret' not in work.text and WHO['sec'] not in work.raw)
     save(work.get(new), new, property_input=P[4])
     check('a property that was not offered is refused', one('count(*)', 'objection_property', f"ba_unit_id = '{P[4]}'") == '0')
@@ -165,7 +165,7 @@ try:
     # A job with several properties, and with none
     _, task2 = make_job(1, 2)
     new2 = f'/objection.xhtml?task={task2}'
-    check('with several on the job none is chosen', Inputs(work.get(new2).raw).values['objection:property_input'] == '' and P[1] in work.raw and P[2] in work.raw and 'Owner or right holder' not in work.text)
+    check('with several on the job none is chosen', Inputs(work.get(new2).raw).values['objection:property_input'] == '' and P[1] in work.raw and P[2] in work.raw and 'Right holder' not in work.text)
     work.get(f'{new2}&property={P[7]}')
     check('one named in the address only is not taken', Inputs(work.raw).values['objection:property_input'] == '' and P[7] not in work.raw)
     work.get(f'{new2}&property={P[2]}&from={first}')

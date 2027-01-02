@@ -84,6 +84,9 @@ public class NotifyBean extends TaskPage {
             propertyItems = propertyItems.stream().filter(item -> own.contains((String) item.getValue())).toList();
         }
         documentItems = documentItems(job, attached, labels);
+        if (notify == null && jobProperties > 0 && workflow.getJobProperties(getJobId()).stream().allMatch(property -> "stateLand".equals(property.getTypeCode()))) {
+            relationship = "stateLandholder"; // state land has no owner to choose first
+        }
         if (notify != null) {
             version = notify.getRowVersion();
             party = notify.getParty();

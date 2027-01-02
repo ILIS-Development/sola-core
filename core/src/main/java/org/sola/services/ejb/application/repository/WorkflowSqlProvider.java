@@ -40,6 +40,7 @@ public final class WorkflowSqlProvider {
     /**
      * Pending property has no current rights of its own yet, so the people come from its underlying titles. Someone on the list already, or taken off it
      * by a user, is not added. Each person is added once, with their strongest relationship and all their properties.
+     * The agency that holds state land is its State Landholder; other land has an owner.
      */
     public static final String INSERT_PEOPLE = PROPERTIES + """
             , source AS (
@@ -47,7 +48,7 @@ public final class WorkflowSqlProvider {
                 UNION SELECT q.from_ba_unit_id FROM property p JOIN administrative.required_relationship_baunit q
                     ON q.to_ba_unit_id = p.id AND q.relation_code = 'underlyingTitle' WHERE p.status_code <> 'current'
             ), person AS (
-                SELECT pfr.party_id, b.id AS ba_unit_id, CASE WHEN r.is_primary THEN 1 WHEN r.type_code = 'occupation' THEN 2 ELSE 3 END AS strength
+                SELECT pfr.party_id, b.id AS ba_unit_id, CASE WHEN r.type_code = 'stateOwnership' THEN 1 WHEN r.is_primary THEN 2 WHEN r.type_code = 'occupation' THEN 3 ELSE 4 END AS strength
                 FROM source JOIN administrative.ba_unit b ON b.id = source.id
                 JOIN administrative.rrr r ON r.ba_unit_id = b.id AND r.status_code = b.status_code
                 JOIN administrative.party_for_rrr pfr ON pfr.rrr_id = r.id
@@ -56,7 +57,7 @@ public final class WorkflowSqlProvider {
                     WHERE h.service_id = #{taskId} AND h.party_id = pfr.party_id AND h.change_action = 'd')
             ), added AS (
                 INSERT INTO application.notify (id, service_id, party_id, relationship_type_code, change_user)
-                SELECT uuid_generate_v1()::text, #{taskId}, party_id, CASE min(strength) WHEN 1 THEN 'owner' WHEN 2 THEN 'occupier' ELSE 'rightHolder' END,
+                SELECT uuid_generate_v1()::text, #{taskId}, party_id, CASE min(strength) WHEN 1 THEN 'stateLandholder' WHEN 2 THEN 'owner' WHEN 3 THEN 'occupier' ELSE 'rightHolder' END,
                     #{username} FROM person GROUP BY party_id
                 RETURNING id, party_id
             )
