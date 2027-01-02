@@ -1,0 +1,25 @@
+<ui:composition template="/WEB-INF/page.xhtml" xmlns:ui="jakarta.faces.facelets" xmlns:h="jakarta.faces.html" xmlns:f="jakarta.faces.core" xmlns:p="primefaces">
+  <ui:define name="title">Office details</ui:define>
+  <ui:define name="content">
+    <f:metadata><f:viewAction action="#{officeBean.load}"/></f:metadata>
+    <p><h:link id="back" outcome="/settings" value="Settings"/></p>
+    <h1>Office details</h1>
+    <p>These are at the top of every letter. Letters produced earlier do not change.</p>
+    <h:form id="office" enctype="multipart/form-data">
+      <p:messages id="messages"/>
+      <div class="fields wide">
+        <div><p:outputLabel for="name" value="Name of the office *"/><p:inputText id="name" value="#{officeBean.name}" maxlength="100"/></div>
+        <div><p:outputLabel for="address" value="Address (needed for letters)"/><h:inputTextarea id="address" value="#{officeBean.address}" rows="4"/></div>
+        <div><p:outputLabel for="phone" value="Phone"/><p:inputText id="phone" value="#{officeBean.phone}" maxlength="100"/></div>
+        <div><p:outputLabel for="email" value="Email"/><p:inputText id="email" value="#{officeBean.email}" maxlength="250"/></div>
+        <div><h:outputLabel for="logo" value="New logo (PNG or JPG, at most 2 MB)"/><h:inputFile id="logo" value="#{officeBean.file}" accept=".png,.jpg,.jpeg"/></div>
+      </div>
+      <h:panelGroup id="ownLogo" layout="block" rendered="#{officeBean.picture != null}"><p>The logo now:</p><img class="logo" src="#{officeBean.picture}" alt="Logo of the office"/></h:panelGroup>
+      <h:panelGroup id="noLogo" layout="block" rendered="#{officeBean.picture == null}"><p>The office has no logo of its own yet, so letters have the SOLA logo.</p></h:panelGroup>
+      <div class="actions">
+        <p:commandButton id="save" value="Save" action="#{officeBean.save}" ajax="false"/>
+        <p:commandButton id="removeLogo" value="Use the SOLA logo" action="#{officeBean.removeLogo}" ajax="false" immediate="true" rendered="#{officeBean.picture != null}" styleClass="ui-button-secondary" onclick="if (!confirm('Remove the logo of the office?')) return false;"/>
+      </div>
+    </h:form>
+  </ui:define>
+</ui:composition>

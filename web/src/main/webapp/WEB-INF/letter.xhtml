@@ -1,0 +1,13 @@
+<ui:composition xmlns:ui="jakarta.faces.facelets" xmlns:h="jakarta.faces.html" xmlns:f="jakarta.faces.core" xmlns:p="primefaces">
+  <p><h:outputText value="These are filled in: #{letter.fields}"/></p>
+  <div class="add">
+    <div><p:outputLabel for="letterTemplate" value="Standard text"/><p:selectOneMenu id="letterTemplate" value="#{letter.template}"><f:selectItem itemLabel="None" itemValue=""/><f:selectItems value="#{letter.templates}" var="t" itemLabel="#{t.displayValue}" itemValue="#{t.code}"/></p:selectOneMenu></div>
+    <p:commandButton id="useLetter" value="Use this text" action="#{letter.useTemplate}" ajax="false" styleClass="ui-button-secondary"/>
+  </div>
+  <div class="fields wide"><div><p:outputLabel for="heading" value="Heading *"/><p:inputText id="heading" value="#{letter.subject}" maxlength="150"/></div></div>
+  <div class="fields wide"><div><p:outputLabel for="text" value="Text *"/><h:inputTextarea id="text" value="#{letter.message}" rows="12"/></div></div>
+  <div class="add">
+    <div><p:outputLabel for="everyone" value="Letters for"/><p:selectOneMenu id="everyone" value="#{letter.everyone}"><f:selectItem itemLabel="The people ticked" itemValue="false"/><f:selectItem itemLabel="Everyone on the list, on all pages" itemValue="true"/></p:selectOneMenu></div>
+    <div><p:outputLabel for="withoutAddress" value="People without a postal address"/><p:selectOneMenu id="withoutAddress" value="#{letter.withoutAddress}"><f:selectItem itemLabel="Leave out" itemValue="false"/><f:selectItem itemLabel="Write too, for delivery by hand" itemValue="true"/></p:selectOneMenu></div>
+  </div>
+</ui:composition>

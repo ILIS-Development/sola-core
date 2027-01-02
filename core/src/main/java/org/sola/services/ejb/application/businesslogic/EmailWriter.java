@@ -62,7 +62,7 @@ final class EmailWriter {
     }
 
     /** Only the properties this user may see in full. */
-    private static String names(List<BaUnitBasic> properties) {
+    static String names(List<BaUnitBasic> properties) {
         return properties == null ? null : properties.stream().filter(property -> !property.isRedacted())
                 .map(property -> (StringUtility.empty(property.getNameFirstpart()) + " " + StringUtility.empty(property.getNameLastpart())).trim())
                 .sorted().collect(Collectors.joining(", "));

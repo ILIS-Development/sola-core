@@ -35,8 +35,8 @@
       </div>
       <div class="fields wide"><div><p:outputLabel for="description" value="Description"/><h:inputTextarea id="description" value="#{codeListsBean.description}" rows="2"/></div></div>
       <ui:fragment rendered="#{codeListsBean.templates}">
-        <div class="fields wide"><div><p:outputLabel for="subject" value="Subject *"/><p:inputText id="subject" value="#{codeListsBean.subject}" maxlength="150"/></div></div>
-        <div class="fields wide"><div><p:outputLabel for="message" value="Message *"/><h:inputTextarea id="message" value="#{codeListsBean.message}" rows="12"/></div></div>
+        <div class="fields wide"><div><p:outputLabel for="subject" value="Subject or heading *"/><p:inputText id="subject" value="#{codeListsBean.subject}" maxlength="150"/></div></div>
+        <div class="fields wide"><div><p:outputLabel for="message" value="Text *"/><h:inputTextarea id="message" value="#{codeListsBean.message}" rows="12"/></div></div>
         <p>These can be filled in:</p>
         <ul><ui:repeat value="#{codeListsBean.uses}" var="u"><li><h:outputText value="#{u.label}: #{codeListsBean.fields(u)}"/></li></ui:repeat></ul>
       </ui:fragment>
