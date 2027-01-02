@@ -140,6 +140,7 @@ public class LetterEJB extends AbstractEJB implements LetterEJBLocal {
         private final List<Letter> letters = new ArrayList<>();
         private final List<String> withoutAddress = new ArrayList<>();
         private final List<String> leftOut = new ArrayList<>();
+        private final List<String> withoutOfficeHolder = new ArrayList<>();
         private int allProperties;
         private String jobProperties;
 
@@ -178,13 +179,18 @@ public class LetterEJB extends AbstractEJB implements LetterEJBLocal {
             }
             Map<String, String> fields = new HashMap<>(shared);
             fields.put(NoticeText.NAME, name);
+            String officeHolder = EmailWriter.officeHolder(person, notify.getAddressee());
+            fields.put(NoticeText.ADDRESSEE, EmailWriter.greeting(person, officeHolder));
+            if (officeHolder == null && Party.TYPE_CODE_NON_NATURAL_PERSON.equals(person.getTypeCode())) {
+                withoutOfficeHolder.add(name);
+            }
             if (notify.getPropertyList() == null || notify.getPropertyList().isEmpty()) {
                 allProperties++;
                 fields.put(NoticeText.PROPERTY, jobProperties());
             } else {
                 fields.put(NoticeText.PROPERTY, EmailWriter.names(notify.getPropertyList()));
             }
-            letters.add(new Letter(name, address, NoticeText.fill(details.heading(), fields).strip(), NoticeText.fill(details.text(), fields).stripTrailing()));
+            letters.add(new Letter(officeHolder == null ? name : officeHolder + "\n" + name, address, NoticeText.fill(details.heading(), fields).strip(), NoticeText.fill(details.text(), fields).stripTrailing()));
         }
 
         private String jobProperties() {
@@ -200,7 +206,7 @@ public class LetterEJB extends AbstractEJB implements LetterEJBLocal {
         }
 
         LetterOutcome outcome() {
-            return new LetterOutcome(letters.size(), withoutAddress, leftOut, allProperties);
+            return new LetterOutcome(letters.size(), withoutAddress, leftOut, allProperties, withoutOfficeHolder);
         }
     }
 }

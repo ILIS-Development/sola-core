@@ -38,6 +38,7 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import org.sola.common.messaging.ServiceMessage;
+import org.sola.services.common.repository.AccessFunctions;
 import org.sola.services.common.repository.ChildEntity;
 import org.sola.services.common.repository.ChildEntityList;
 import org.sola.services.common.repository.DefaultSorter;
@@ -79,6 +80,10 @@ public class Party extends AbstractVersionedEntity {
     @Redact
     @Column(name = "alias")
     private String alias;
+    /** For an organisation: the office holder to whom its notices are addressed, such as The Permanent Secretary. */
+    @Redact
+    @Column(name = "addressee")
+    private String addressee;
     @Column(name = "ext_id")
     private String extId;
     @Column(name = "id_number")
@@ -122,7 +127,9 @@ public class Party extends AbstractVersionedEntity {
     @Redact
     @ChildEntityList(parentIdField = "partyId")
     private List<PartyRole> roleList;
-    @Column(name = "party.is_rightholder(id) AS is_rightholder", insertable = false, updatable = false)
+    // With the function in the name of the column, as in the original, this was never filled in
+    @AccessFunctions(onSelect = "party.is_rightholder(id)")
+    @Column(name = "is_rightholder", insertable = false, updatable = false)
     private boolean rightHolder;
 
     public Party() {
@@ -160,6 +167,14 @@ public class Party extends AbstractVersionedEntity {
 
     public void setAlias(String alias) {
         this.alias = alias;
+    }
+
+    public String getAddressee() {
+        return addressee;
+    }
+
+    public void setAddressee(String addressee) {
+        this.addressee = addressee;
     }
 
     public String getFathersLastName() {

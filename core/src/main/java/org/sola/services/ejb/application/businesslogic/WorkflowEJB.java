@@ -381,6 +381,12 @@ public class WorkflowEJB extends AbstractEJB implements WorkflowEJBLocal {
         }
         notify.setRelationshipTypeCode(details.relationshipCode());
         notify.setDescription(details.description());
+        if (!isNew && !isProtected(notify) && Party.TYPE_CODE_NON_NATURAL_PERSON.equals(notify.getParty().getTypeCode())) {
+            notify.setAddressee(details.addressee());
+            if (details.organisation() != null) {
+                saveOfficeHolder(notify.getPartyId(), details.organisation());
+            }
+        }
         // The person and links are saved on their own, so that they need not be sent through again
         notify.setParty(null);
         notify.setPropertyList(null);
@@ -403,6 +409,25 @@ public class WorkflowEJB extends AbstractEJB implements WorkflowEJBLocal {
             notePeople(taskId);
         }
         return id;
+    }
+
+    @Override
+    @RolesAllowed(RolesConstants.APPLICATION_VIEW_APPS)
+    public boolean canChangeOfficeHolder(Party organisation) {
+        return !organisation.isRedacted() && isInRole(organisation.isRightHolder() ? RolesConstants.PARTY_RIGHTHOLDERS_SAVE : RolesConstants.PARTY_SAVE);
+    }
+
+    /** Saved only if it is different, so that others need not have the role to change the organisation. */
+    private void saveOfficeHolder(String partyId, NotifyDetails.Organisation wanted) {
+        Party organisation = partyEJB.getParty(partyId);
+        if (Objects.equals(StringUtility.empty(organisation.getAddressee()), StringUtility.empty(wanted.addressee()))) {
+            return;
+        }
+        if (!canChangeOfficeHolder(organisation)) {
+            throw new SOLAAccessException();
+        }
+        current(organisation, wanted.rowVersion()).setAddressee(wanted.addressee());
+        partyEJB.saveParty(organisation);
     }
 
     @Override
@@ -555,7 +580,7 @@ public class WorkflowEJB extends AbstractEJB implements WorkflowEJBLocal {
                 continue;
             }
             List<BaUnitBasic> own = notify.getPropertyList();
-            EmailWriter.Written written = writer.write(person, own == null || own.isEmpty() ? jobProperties : own, fields);
+            EmailWriter.Written written = writer.write(person, EmailWriter.officeHolder(person, notify.getAddressee()), own == null || own.isEmpty() ? jobProperties : own, fields);
 
             NotifyAttempt attempt = new NotifyAttempt();
             attempt.setId(generateId());

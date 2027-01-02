@@ -189,6 +189,11 @@ public class NotifyListBean extends TaskPage {
                     + " left out, as they or their property are protected and everyone who can see the job could read the letters. Write to them separately"
                     + (known.isEmpty() ? "." : ": " + known.stream().limit(NAMES).collect(Collectors.joining(", ")) + (known.size() < leftOut || known.size() > NAMES ? " and others." : ".")));
         }
+        List<String> noTitle = outcome.withoutOfficeHolder();
+        if (!noTitle.isEmpty()) {
+            say.accept(FacesMessage.SEVERITY_WARN, (noTitle.size() == 1 ? "1 letter is" : noTitle.size() + " letters are") + " addressed to an organisation, not to an office holder such as the Permanent Secretary: "
+                    + noTitle.stream().limit(NAMES).collect(Collectors.joining(", ")) + (noTitle.size() > NAMES ? " and " + (noTitle.size() - NAMES) + " more." : ".") + " If one is needed, fill it in on the organisation's page here.");
+        }
         if (outcome.allProperties() > 0) {
             say.accept(FacesMessage.SEVERITY_WARN, count(outcome.allProperties()) + " naming all properties of the job, as none is ticked for the person. Tick them on the person's page first.");
         }

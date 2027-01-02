@@ -20,6 +20,7 @@ public class PersonChoice implements Serializable {
     private boolean organisation;
     private String name;
     private String lastName;
+    private String addressee;
     private String phone;
     private String email;
     private String address;
@@ -44,6 +45,7 @@ public class PersonChoice implements Serializable {
         person.setTypeCode(organisation ? Party.TYPE_CODE_NON_NATURAL_PERSON : Party.TYPE_CODE_NATURAL_PERSON);
         person.setName(name);
         person.setLastName(organisation ? null : lastName);
+        person.setAddressee(organisation ? addressee : null);
         person.setPhone(phone);
         person.setEmail(email);
         if (address != null) {
@@ -104,6 +106,14 @@ public class PersonChoice implements Serializable {
 
     public void setLastName(String lastName) {
         this.lastName = lastName;
+    }
+
+    public String getAddressee() {
+        return addressee;
+    }
+
+    public void setAddressee(String addressee) {
+        this.addressee = addressee;
     }
 
     public String getPhone() {

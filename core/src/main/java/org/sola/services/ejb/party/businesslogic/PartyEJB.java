@@ -108,7 +108,9 @@ public class PartyEJB extends AbstractEJB implements PartyEJBLocal {
     @RolesAllowed({RolesConstants.PARTY_SAVE, RolesConstants.PARTY_RIGHTHOLDERS_SAVE,
         RolesConstants.APPLICATION_EDIT_APPS, RolesConstants.APPLICATION_CREATE_APPS})
     public Party saveParty(Party party) {
-        if (party.isRightHolder() && !isInRole(RolesConstants.PARTY_RIGHTHOLDERS_SAVE)) {
+        // A job is saved with its contact: that is no change to the person
+        boolean changed = party.isModified() || !party.noAction() || party.getAddress() != null && party.getAddress().isModified();
+        if (changed && party.isRightHolder() && !isInRole(RolesConstants.PARTY_RIGHTHOLDERS_SAVE)) {
             throw new SOLAAccessException();
         }
         return getRepository().saveEntity(party);

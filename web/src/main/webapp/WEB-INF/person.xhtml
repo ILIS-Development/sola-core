@@ -17,6 +17,7 @@
       <div><p:outputLabel for="organisation" value="Kind"/><p:selectOneMenu id="organisation" value="#{bean.person.organisation}"><f:selectItem itemLabel="Person" itemValue="false"/><f:selectItem itemLabel="Organisation" itemValue="true"/></p:selectOneMenu></div>
       <div><p:outputLabel for="name" value="First name, or organisation"/><p:inputText id="name" value="#{bean.person.name}" maxlength="255"/></div>
       <div><p:outputLabel for="lastName" value="Last name"/><p:inputText id="lastName" value="#{bean.person.lastName}" maxlength="50"/></div>
+      <div><p:outputLabel for="addressee" value="Organisation: address notices to"/><p:inputText id="addressee" value="#{bean.person.addressee}" maxlength="100" placeholder="The Permanent Secretary"/></div>
       <div><p:outputLabel for="phone" value="Phone"/><p:inputText id="phone" value="#{bean.person.phone}" maxlength="15"/></div>
       <div><p:outputLabel for="email" value="Email"/><p:inputText id="email" value="#{bean.person.email}" maxlength="50"/></div>
       <div><p:outputLabel for="address" value="Address"/><p:inputText id="address" value="#{bean.person.address}" maxlength="255"/></div>

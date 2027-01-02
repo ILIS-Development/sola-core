@@ -16,7 +16,7 @@ public enum TemplateUse {
 
     TemplateUse(String label, String... own) {
         this.label = label;
-        fields = Stream.concat(Stream.of(NoticeText.NAME, NoticeText.JOB, NoticeText.PROPERTY, NoticeText.OFFICE, NoticeText.OFFICE_CONTACT), Stream.of(own)).toList();
+        fields = Stream.concat(Stream.of(NoticeText.NAME, NoticeText.ADDRESSEE, NoticeText.JOB, NoticeText.PROPERTY, NoticeText.OFFICE, NoticeText.OFFICE_CONTACT), Stream.of(own)).toList();
     }
 
     public String getLabel() {
