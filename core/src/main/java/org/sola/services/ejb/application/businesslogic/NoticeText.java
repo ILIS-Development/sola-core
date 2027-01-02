@@ -16,6 +16,8 @@ import org.sola.common.messaging.ClientMessage;
 public final class NoticeText {
 
     public static final String NAME = "name";
+    /** Whom to greet: the office holder, or the person if there is none. */
+    public static final String ADDRESSEE = "addressee";
     public static final String JOB = "job";
     public static final String PROPERTY = "property";
     public static final String OFFICE = "office";

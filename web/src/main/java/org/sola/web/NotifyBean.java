@@ -43,6 +43,9 @@ public class NotifyBean extends TaskPage {
     private List<SelectItem> documentItems;
     private String relationship = "owner";
     private String description;
+    private String addressee;
+    private String usualAddressee;
+    private boolean usualChangeable;
     private String[] properties = {};
     private String[] documents = {};
     private List<NotifyAttempt> attempts = List.of();
@@ -81,11 +84,17 @@ public class NotifyBean extends TaskPage {
             propertyItems = propertyItems.stream().filter(item -> own.contains((String) item.getValue())).toList();
         }
         documentItems = documentItems(job, attached, labels);
+        if (notify == null && jobProperties > 0 && workflow.getJobProperties(getJobId()).stream().allMatch(property -> "stateLand".equals(property.getTypeCode()))) {
+            relationship = "stateLandholder"; // state land has no owner to choose first
+        }
         if (notify != null) {
             version = notify.getRowVersion();
             party = notify.getParty();
             relationship = notify.getRelationshipTypeCode();
             description = notify.getDescription();
+            addressee = notify.getAddressee();
+            usualAddressee = party == null ? null : party.getAddressee();
+            usualChangeable = isOrganisation() && isWorkable() && workflow.canChangeOfficeHolder(party);
             properties = linked == null ? properties : linked.stream().map(BaUnitBasic::getId).toArray(String[]::new);
             documents = attached == null ? documents : attached.stream().filter(item -> !item.isRedacted()).map(Source::getId).toArray(String[]::new);
         }
@@ -145,9 +154,34 @@ public class NotifyBean extends TaskPage {
     public String save() {
         return attempt(() -> {
             workflow.saveNotify(getTask(), new NotifyDetails(getId(), version, relationship, description, person.getPartyId(), person.newPerson(),
-                    ticked(properties), ticked(documents)));
+                    ticked(properties), ticked(documents), addressee, usualChangeable ? new NotifyDetails.Organisation(party.getRowVersion(), usualAddressee) : null));
             return page("notify-list");
         });
+    }
+
+    /** Notices to an organisation can be addressed to an office holder. */
+    public boolean isOrganisation() {
+        return !isHidden() && Party.TYPE_CODE_NON_NATURAL_PERSON.equals(party.getTypeCode());
+    }
+
+    public boolean isUsualChangeable() {
+        return usualChangeable;
+    }
+
+    public String getUsualAddressee() {
+        return usualAddressee;
+    }
+
+    public void setUsualAddressee(String usualAddressee) {
+        this.usualAddressee = usualAddressee;
+    }
+
+    public String getAddressee() {
+        return addressee;
+    }
+
+    public void setAddressee(String addressee) {
+        this.addressee = addressee;
     }
 
     private String here() {

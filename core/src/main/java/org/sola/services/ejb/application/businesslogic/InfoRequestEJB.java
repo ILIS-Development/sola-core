@@ -173,7 +173,7 @@ public class InfoRequestEJB extends AbstractEJB implements InfoRequestEJBLocal {
             fields.put(NoticeText.OBJECTION_TEXT, objection.getDescription());
         }
         return new EmailWriter(systemEJB, mailAccountEJB.getAccount(), job, details.email(), file)
-                .write(person, properties == null || properties.isEmpty() ? workflowEJB.getJobProperties(job.getId()) : properties, fields);
+                .write(person, EmailWriter.officeHolder(person, null), properties == null || properties.isEmpty() ? workflowEJB.getJobProperties(job.getId()) : properties, fields);
     }
 
     /** The timeline is read by people who may not see everyone's name. */

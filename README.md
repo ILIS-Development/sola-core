@@ -31,6 +31,7 @@ port 8025. Its account: server `mail`, port 1025, no encryption, user `sola` and
 
 ### Letters
 Fill in the office under Settings, Office details. The wording is kept under Code lists, "Standard texts for emails and letters". The layout is `core/src/main/resources/org/sola/letters/letter.jrxml`, a JasperReports 7 design.
+A notice to an organisation can be addressed to an office holder, such as The Permanent Secretary: the title is on the organisation's page in the list of people to notify, for all its notices or only one. `#{addressee}` in a text is that title without "The", or else the name.
 A design holds code that the server runs, so it is part of the application and never uploaded. The PDF has to stay within the setting `max-file-size`: at the usual 10,000 KB, about 8,000 letters of one page.
 
 Before real use it needs HTTPS (with the session cookie marked secure).

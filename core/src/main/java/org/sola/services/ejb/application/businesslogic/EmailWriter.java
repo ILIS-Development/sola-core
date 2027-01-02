@@ -7,6 +7,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.sola.common.ConfigConstants;
 import org.sola.common.SOLAException;
 import org.sola.common.StringUtility;
@@ -61,6 +62,17 @@ final class EmailWriter {
         return (StringUtility.empty(person.getName()) + " " + StringUtility.empty(person.getLastName())).trim();
     }
 
+    /** The title of the office holder to address, or null: the one for this notice, or else the one in the organisation's record. */
+    static String officeHolder(Party person, String forThisNotice) {
+        return Party.TYPE_CODE_NON_NATURAL_PERSON.equals(person.getTypeCode())
+                ? Stream.of(forThisNotice, person.getAddressee()).filter(title -> title != null && !title.isBlank()).map(String::strip).findFirst().orElse(null) : null;
+    }
+
+    /** What comes after "Dear": Permanent Secretary, not The Permanent Secretary. */
+    static String greeting(Party person, String officeHolder) {
+        return officeHolder == null ? name(person) : officeHolder.replaceFirst("(?i)^the\\s+(?=\\S)", "");
+    }
+
     /** Only the properties this user may see in full. */
     static String names(List<BaUnitBasic> properties) {
         return properties == null ? null : properties.stream().filter(property -> !property.isRedacted())
@@ -69,10 +81,11 @@ final class EmailWriter {
     }
 
     /** The values are those of the fields that only this kind of email has. */
-    Written write(Party person, List<BaUnitBasic> properties, Map<String, String> values) {
+    Written write(Party person, String officeHolder, List<BaUnitBasic> properties, Map<String, String> values) {
         Map<String, String> fields = new HashMap<>(values);
         fields.putAll(office);
         fields.put(NoticeText.NAME, name(person));
+        fields.put(NoticeText.ADDRESSEE, greeting(person, officeHolder));
         fields.put(NoticeText.JOB, job.getNr());
         fields.put(NoticeText.PROPERTY, names(properties));
         String subject = NoticeText.fill(details.subject(), fields).replaceAll("\\p{Cntrl}+", " ").trim();

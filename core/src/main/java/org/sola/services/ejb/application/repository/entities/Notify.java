@@ -64,6 +64,9 @@ public class Notify extends AbstractVersionedEntity {
     private String relationshipTypeCode;
     @Column
     private String description;
+    /** The office holder to whom this notice is addressed, if not the one in the organisation's record. */
+    @Column
+    private String addressee;
     @Column(name = AbstractReadOnlyEntity.CLASSIFICATION_CODE_COLUMN_NAME)
     private String classificationCode;
     @Column(name = AbstractReadOnlyEntity.REDACT_CODE_COLUMN_NAME)
@@ -116,6 +119,14 @@ public class Notify extends AbstractVersionedEntity {
 
     public void setRelationshipTypeCode(String relationshipTypeCode) {
         this.relationshipTypeCode = relationshipTypeCode;
+    }
+
+    public String getAddressee() {
+        return addressee;
+    }
+
+    public void setAddressee(String addressee) {
+        this.addressee = addressee;
     }
 
     public String getDescription() {

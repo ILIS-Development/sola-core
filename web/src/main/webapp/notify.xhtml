@@ -18,6 +18,13 @@
       <div class="fields">
         <div><p:outputLabel for="relationship" value="Relationship to the land *"/><p:selectOneMenu id="relationship" value="#{notifyBean.relationship}" disabled="#{!notifyBean.workable}"><f:selectItems value="#{notifyBean.relationships}" var="t" itemLabel="#{t.displayValue}" itemValue="#{t.code}"/></p:selectOneMenu></div>
       </div>
+      <ui:fragment rendered="#{notifyBean.organisation}">
+        <div class="fields">
+          <div><p:outputLabel for="usualAddressee" value="Address all its notices to"/><p:inputText id="usualAddressee" value="#{notifyBean.usualAddressee}" maxlength="100" disabled="#{!notifyBean.usualChangeable}"/></div>
+          <div><p:outputLabel for="thisAddressee" value="Only this notice, if different"/><p:inputText id="thisAddressee" value="#{notifyBean.addressee}" maxlength="100" disabled="#{!notifyBean.workable}"/></div>
+        </div>
+        <p>The title of an office holder, such as The Permanent Secretary, not the name of a person. Letters then have it above the name of the organisation. <h:outputText id="usualLocked" value="You do not have the role to change it for all notices." rendered="#{notifyBean.workable and !notifyBean.usualChangeable}"/></p>
+      </ui:fragment>
       <div class="fields wide"><div><p:outputLabel for="description" value="Notes"/><h:inputTextarea id="description" value="#{notifyBean.description}" rows="4" disabled="#{!notifyBean.workable}"/></div></div>
       <h2>Properties</h2>
       <h:panelGroup id="land" layout="block">

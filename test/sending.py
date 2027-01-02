@@ -102,9 +102,10 @@ try:
         INSERT INTO source.source (id, la_nr, type_code, recordation, reference_nr, ext_archive_id, change_user) VALUES ('{doc}', '{doc}', 'notice', now(), '{MARK}', '{doc}', 'zm'),
             ('{doc}x', '{doc}x', 'notice', now(), '{MARK}', NULL, 'zm');
         INSERT INTO application.application_uses_source (application_id, source_id, change_user) VALUES ('{job}', '{doc}', 'zm'), ('{job}', '{doc}x', 'zm');
-        INSERT INTO party.party (id, type_code, name, last_name, email, change_user) SELECT '{CODE}p' || i, 'naturalPerson', '{MARK}', CASE i WHEN 1 THEN 'P1 <b>Tūī</b> #{{job}}' ELSE 'P' || i END,
+        INSERT INTO party.party (id, type_code, name, last_name, email, change_user) SELECT '{CODE}p' || i, CASE i WHEN 2 THEN 'nonNaturalPerson' ELSE 'naturalPerson' END, '{MARK}', CASE i WHEN 1 THEN 'P1 <b>Tūī</b> #{{job}}' ELSE 'P' || i END,
             CASE i WHEN 3 THEN NULL WHEN 4 THEN 'not an address' WHEN 5 THEN '{CODE}5@refused.example' ELSE '{CODE}' || i || '@example.org' END, 'zm' FROM generate_series(1, 7) i;
-        INSERT INTO application.notify (id, service_id, party_id, change_user) SELECT id, '{notify}', id, 'zm' FROM party.party WHERE name = '{MARK}'""")
+        INSERT INTO application.notify (id, service_id, party_id, change_user) SELECT id, '{notify}', id, 'zm' FROM party.party WHERE name = '{MARK}';
+        UPDATE party.party SET addressee = 'The Permanent Secretary' WHERE id = '{CODE}p2'""")
     people = [f'{CODE}p{i}' for i in range(1, 8)]
     pages = [f'/notify.xhtml?task={notify}&id={p}' for p in people]
     queued = lambda: sql(f"SELECT count(*) FROM system.email WHERE recipient LIKE '{CODE}%'")
@@ -167,7 +168,7 @@ try:
 
     # Sending
     work.get(list_).submit(list_, 'period', 'save', start_input='01/12/2026', closing_input='29/12/2026')
-    send(work, 1, 2, 3, 4, subject='Notice for job #{job}', message='Dear #{name},\r\n<i>Objections</i> close on #{closingDate}.', attachment_input=doc)
+    send(work, 1, 2, 3, 4, subject='Notice for job #{job}', message='Dear #{name},\r\n<i>Objections</i> close on #{closingDate}. For #{addressee}.', attachment_input=doc)
     check('the user is told what happens', '2 emails will be sent shortly' in work.text and 'no valid email address: ' in work.text, work.text[-600:])
     warned = re.search(r'no valid email address: (.*?)\.', work.text).group(1)
     check('and who has no address', 'P3' in warned and 'P4' in warned and 'P2' not in warned, warned)
@@ -175,6 +176,7 @@ try:
     check('it is sent within half a minute', wait(lambda: result(1) == result(2) == 'sent'), result(1) + result(2))
     first = mails(1)
     check('each person gets one email', len(first) == 1 and len(mails(2)) == 1, len(first))
+    check('an organisation is greeted by its office holder', 'For Permanent Secretary.' in sql(f"SELECT notes FROM application.notify_attempt WHERE notify_id = '{CODE}p2'"))
     mail = first[0]
     check('from the address set up, to the person only', mail['From']['Address'] == 'sola@example.org' and mail['From']['Name'] == 'Lands Tūī' and [t['Address'] for t in mail['To']] == [CODE + '1@example.org'] and not mail['Cc'] and not mail['Bcc'], mail['To'])
     check('the subject is filled in', mail['Subject'] == f'Notice for job {number}', mail['Subject'])

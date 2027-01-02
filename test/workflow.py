@@ -95,6 +95,27 @@ try:
     work.get(list_).submit(list_, 'notify', 'find')
     check('and is not brought back by the search', one('count(*)', 'notify', f"service_id = '{notify}' AND party_id = '{owner}'") == '0')
 
+    # State land is held by a State Landholder; other land on the same job has an owner
+    holder = lambda type_, right: sql(f"""SELECT b.id, b.name_firstpart, b.name_lastpart, p.party_id FROM administrative.ba_unit b JOIN administrative.rrr r ON r.ba_unit_id = b.id AND r.status_code = 'current' AND r.type_code = '{right}'
+        JOIN administrative.party_for_rrr p ON p.rrr_id = r.id WHERE b.status_code = 'current' AND b.type_code = '{type_}' AND b.classification_code IS NULL AND b.redact_code IS NULL ORDER BY b.name_firstpart, b.name_lastpart LIMIT 1""").split('|')
+    state, private = holder('stateLand', 'stateOwnership'), holder('basicPropertyUnit', 'ownership')
+    for lands, usual in (([state], 'stateLandholder'), ([state, private], 'owner')):
+        all_.get('/job-edit.xhtml').submit('/job-edit.xhtml', 'job', 'addTask', task_input='slNotify')
+        for _, first, last, _ in lands:
+            all_.submit('/job-edit.xhtml', 'job', 'addProperty', firstPart=first, lastPart=last)
+        all_.submit('/job-edit.xhtml', 'job', 'save', description=MARK, **CONTACT)
+        other = all_.url.split('id=')[-1]
+        if one('assignee_id', 'application', f"id = '{other}'") == '':
+            all_.get(f'/job.xhtml?id={other}').submit(f'/job.xhtml?id={other}', 'tasks', 'assign')
+        second = one('id', 'service', f"application_id = '{other}'")
+        sql(f"UPDATE application.service SET status_code = 'pending' WHERE id = '{second}'")
+        check(f'with {len(lands)} kind(s) of land, a new person starts as {usual}', Inputs(all_.get(f'/notify.xhtml?task={second}').raw).values['person:relationship_input'] == usual)
+        there = f'/notify-list.xhtml?task={second}'
+        all_.get(there).submit(there, 'notify', 'find')
+        as_ = lambda party: one('relationship_type_code', 'notify', f"service_id = '{second}' AND party_id = '{party}'")
+        check('the agency is the State Landholder', as_(state[3]) == 'stateLandholder' and 'State Landholder' in all_.get(there).text, as_(state[3]))
+    check('and the owner of other land is its owner', as_(private[3]) == 'owner', as_(private[3]))
+
     add_person(work, name='', lastName='')
     check('a person is needed', 'Choose a person, or fill in' in work.text)
     add_person(work, name=MARK, email='no address')

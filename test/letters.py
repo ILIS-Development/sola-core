@@ -9,6 +9,7 @@ CODE = 'zl' + secrets.token_hex(4)
 WEB = sys.argv[6]
 WORK = ['ApplnView', 'ApplnEdit', 'StartService', 'CompleteService', 'RevertService', 'slNotify', 'PartySave', 'PartySearch', 'SourceSave', 'SourceSearch']
 make_users({'zl_all': ('true', None), 'zl_work': ('true', WORK), 'zl_nodoc': ('true', [r for r in WORK if r != 'SourceSave']), 'zl_view': ('true', ['ApplnView'])})
+STARTED = sql('SELECT now()::timestamp')
 OLD_OFFICE = sql('SELECT row_to_json(o) FROM system.office o').replace("'", "''")
 
 
@@ -107,7 +108,10 @@ try:
     # What is refused
     view = Browser().login('zl_view').get(list_)
     check('someone who may only look is not offered letters', view.status == 200 and 'produceLetters' not in view.raw)
-    shown = Inputs(work.get(list_).raw).values
+    only = sql("SELECT count(*) FROM application.email_template WHERE use_code = 'LETTER'") == '1'
+    filled = Inputs(work.get(list_).raw).values['notify:heading'] != ''
+    check('a standard letter is filled in by itself only if there is one', filled == only, (filled, only))
+    shown = Inputs(work.submit(list_, 'notify', 'useLetter', letterTemplate_input='noticeLetter').raw).values
     check('the starter letter is filled in', shown['notify:heading'] == 'Notice about your property: #{property}' and 'Objections can be lodged' in shown['notify:text'], shown)
     check('somebody has to be ticked', 'Tick' in write('checkLetters').text and 'would be produced' not in work.text, work.text[-300:])
     check('the heading and text are needed', 'heading and the text' in write('produceLetters', 1, heading=' ').text and 'heading and the text' in write('produceLetters', 1, text='').text)
@@ -164,6 +168,45 @@ try:
     all_.get('/office.xhtml').submit('/office.xhtml', 'office', 'removeLogo', files={'logo': ('', b'')})
     check('the office can go back to the SOLA logo', office('logo IS NULL') == 't' and write('sampleLetter', 1).bytes.startswith(b'%PDF-'), all_.text[-300:])
 
+    # An organisation: its notices can go to an office holder
+    check('the field for the greeting is offered', '#{addressee}' in work.get(list_).text and 'Dear #{addressee}' in shown['notify:text'])
+    sql(f"""INSERT INTO address.address (id, description, change_user) VALUES ('{CODE}a7', 'PO Box 7', 'zl');
+        INSERT INTO party.party (id, type_code, name, address_id, change_user) VALUES ('{CODE}p7', 'nonNaturalPerson', '{MARK} L7', '{CODE}a7', 'zl');
+        INSERT INTO application.notify (id, service_id, party_id, change_user) VALUES ('{CODE}p7', '{notify}', '{CODE}p7', 'zl');
+        INSERT INTO application.notify_property (notify_id, ba_unit_id, change_user) VALUES ('{CODE}p7', '{lands[0][0]}', 'zl')""")
+    ministry, person_ = (f'/notify.xhtml?task={notify}&id={CODE}p{i}' for i in (7, 1))
+    title = lambda table: sql(f"SELECT coalesce(addressee, 'none') FROM {table} WHERE id = '{CODE}p7'")
+    fill = lambda user, page=ministry, **f: user.get(page).submit(page, 'person', 'save', **f)
+    sample = lambda n=7: pages(write('sampleLetter', n, text='Dear #{addressee}, about #{name}').bytes)[0]
+    check('the check names an organisation without one', f'1 letter is addressed to an organisation, not to an office holder such as the Permanent Secretary: {MARK} L7.' in write('checkLetters', 7).text, work.text[-600:])
+    check('but not a person', 'office holder such as' not in write('checkLetters', 1).text)
+    check('then the greeting is the name', f'Dear {MARK} L7, about {MARK} L7' in sample())
+    check('a person has no such field', 'usualAddressee' not in work.get(person_).raw and 'usualAddressee' in work.get(ministry).raw)
+    old = Browser().login('zl_work').get(ministry)
+    fill(work, usualAddressee=' The Permanent Secretary ')
+    check('it is saved with the organisation', title('party.party').strip() == 'The Permanent Secretary' and title('application.notify') == 'none', work.text[-300:])
+    check('the history of the organisation is kept', sql(f"SELECT count(*) FROM party.party_historic WHERE id = '{CODE}p7'") == '1')
+    old.submit(ministry, 'person', 'save', usualAddressee='Old page')
+    check('someone with an old page open is told', 'Someone else has changed this' in old.text and title('party.party').strip() == 'The Permanent Secretary', old.text[-300:])
+    page = sample()
+    check('the letter is addressed to the office holder', f'The Permanent Secretary {MARK} L7 PO Box 7' in page, page)
+    check('and greets them without "The"', f'Dear Permanent Secretary, about {MARK} L7' in page, page)
+    check('the check has nothing to say then', 'office holder such as' not in write('checkLetters', 7).text)
+    fill(work, thisAddressee='Commissioner of Lands')
+    page = sample()
+    check('one notice can go to another', f'Commissioner of Lands {MARK} L7 PO Box 7' in page and 'Permanent Secretary' not in page and title('party.party').strip() == 'The Permanent Secretary', page)
+    sql(f"INSERT INTO administrative.rrr (id, ba_unit_id, nr, type_code, status_code, transaction_id, change_user) SELECT '{CODE}r', ba_unit_id, '{CODE}', type_code, 'current', transaction_id, 'zl' FROM administrative.rrr WHERE status_code = 'current' LIMIT 1; INSERT INTO administrative.party_for_rrr (rrr_id, party_id, change_user) VALUES ('{CODE}r', '{CODE}p7', 'zl')")
+    check('the organisation now holds a right', sql(f"SELECT party.is_rightholder('{CODE}p7')") == 't')
+    check('then its record needs the role for right holders', 'You do not have the role to change it for all notices' in work.get(ministry).text)
+    fill(work, usualAddressee='Forced', thisAddressee='The Registrar')
+    check('so only the notice can be changed', title('party.party').strip() == 'The Permanent Secretary' and title('application.notify') == 'The Registrar', work.text[-300:])
+    fill(all_, usualAddressee='The Director General', thisAddressee='')
+    check('with the role both can', title('party.party') == 'The Director General' and title('application.notify') == 'none', all_.text[-300:])
+    add = f'/notify.xhtml?task={notify}'
+    work.get(add).submit(add, 'person', 'save', organisation_input='true', name=MARK, lastName='', addressee='The Registrar General')
+    work.get(add).submit(add, 'person', 'save', organisation_input='false', name=MARK, lastName='L8', addressee='The Registrar General')
+    check('a new organisation can have one, a person not', sql(f"SELECT string_agg(type_code, ',') FROM party.party WHERE name = '{MARK}' AND addressee = 'The Registrar General'") == 'nonNaturalPerson', work.text[-300:])
+
     # Standard letters
     codes = '/code-lists.xhtml?list=EMAIL_TEMPLATE'
     all_.get(codes).submit(codes, 'codes', 'save', name='zl letter', code=CODE, use_input='LETTER', subject='H', message='T')
@@ -175,10 +218,10 @@ try:
     check('on a completed task letters are not offered', 'produceLetters' not in work.get(list_).raw)
 finally:
     restore = OLD_OFFICE and f"INSERT INTO system.office SELECT * FROM json_populate_record(NULL::system.office, '{OLD_OFFICE}');"
-    sql(f"""DELETE FROM system.office; {restore} DELETE FROM system.office_historic WHERE change_user IN ('zl_all', 'zl_work'); DELETE FROM application.email_template WHERE code = '{CODE}';
+    sql(f"""DELETE FROM administrative.party_for_rrr WHERE rrr_id = '{CODE}r'; DELETE FROM administrative.rrr WHERE id = '{CODE}r'; ALTER TABLE system.office DISABLE TRIGGER USER; DELETE FROM system.office; {restore} ALTER TABLE system.office ENABLE TRIGGER USER; DELETE FROM system.office_historic WHERE change_time_valid_until >= '{STARTED}'; DELETE FROM application.email_template WHERE code = '{CODE}';
         CREATE TEMP TABLE j AS SELECT id, contact_person_id p FROM application.application WHERE description = '{MARK}';
         CREATE TEMP TABLE d AS SELECT source_id id FROM application.application_uses_source WHERE application_id IN (SELECT id FROM j); CREATE TEMP TABLE f AS SELECT ext_archive_id id FROM source.source WHERE id IN (SELECT id FROM d);
-        CREATE TEMP TABLE who AS SELECT p AS id FROM j WHERE p IS NOT NULL UNION SELECT id FROM party.party WHERE name = '{MARK}';
+        CREATE TEMP TABLE who AS SELECT p AS id FROM j WHERE p IS NOT NULL UNION SELECT id FROM party.party WHERE name LIKE '{MARK}%';
         CREATE TEMP TABLE a AS SELECT address_id id FROM party.party WHERE id IN (SELECT id FROM who) AND address_id IS NOT NULL UNION SELECT id FROM address.address WHERE id LIKE '{CODE}%';
         DELETE FROM application.application_property WHERE application_id IN (SELECT id FROM j); DELETE FROM application.service WHERE application_id IN (SELECT id FROM j); DELETE FROM application.application WHERE id IN (SELECT id FROM j);
         DELETE FROM source.source WHERE id IN (SELECT id FROM d); DELETE FROM document.document WHERE id IN (SELECT id FROM f); DELETE FROM party.party WHERE id IN (SELECT id FROM who); DELETE FROM address.address WHERE id IN (SELECT id FROM a)""")

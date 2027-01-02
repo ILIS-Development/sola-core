@@ -58,6 +58,9 @@ public interface WorkflowEJBLocal extends AbstractEJBLocal {
 
     String saveNotify(String taskId, NotifyDetails details);
 
+    /** Whether this user may change to whom all notices of this organisation are addressed. SOLA has a separate role for those with rights in land. */
+    boolean canChangeOfficeHolder(Party organisation);
+
     /** Refused if service of a notice is recorded for the person, so that the record of it is not lost with them. */
     void removeNotify(String taskId, String notifyId);
 

@@ -116,6 +116,21 @@ try:
     check('the same for a secret contact, who stays on the job', job('a.description, p.name') == f'{MARK} secret|Zed', job('a.description, p.name'))
     sql(f"UPDATE party.party SET classification_code = NULL WHERE id = (SELECT contact_person_id FROM application.application WHERE id = '{id_}')")
 
+    # A contact who holds a right in land: only someone with the role for it may change them
+    sql(f"""INSERT INTO administrative.rrr (id, ba_unit_id, nr, type_code, status_code, transaction_id, change_user) SELECT 'zj' || left('{id_}', 30), ba_unit_id, 'zj test', type_code, 'current', transaction_id, 'zj' FROM administrative.rrr WHERE status_code = 'current' LIMIT 1;
+        INSERT INTO administrative.party_for_rrr (rrr_id, party_id, change_user) SELECT 'zj' || left('{id_}', 30), contact_person_id, 'zj' FROM application.application WHERE id = '{id_}'""")
+    edit.get(f'/job-edit.xhtml?id={id_}')
+    change(edit, description=MARK + ' holder')
+    check('a job whose contact is a right holder can be changed', job('a.description') == MARK + ' holder', edit.text[-300:])
+    for what, field in (('phone', 'phone'), ('address', 'address')):
+        edit.get(f'/job-edit.xhtml?id={id_}')
+        change(edit, **{field: '999'})
+        check(f'but not their {what}, without the role', job('p.phone, d.description') == '777|1 Test Street', job('p.phone, d.description'))
+    all_.get(f'/job-edit.xhtml?id={id_}')
+    change(all_, phone='888')
+    check('with the role it can', job('p.phone') == '888', all_.text[-300:])
+    change(all_.get(f'/job-edit.xhtml?id={id_}'), description=MARK + ' secret')
+
     # Only lodged jobs. The version is left as it was, so that the server's own check has to catch it
     edit.get(f'/job-edit.xhtml?id={id_}')
     sql(f"ALTER TABLE application.application DISABLE TRIGGER USER; UPDATE application.application SET status_code = 'completed' WHERE id = '{id_}'; ALTER TABLE application.application ENABLE TRIGGER USER")
@@ -133,7 +148,7 @@ try:
     check('after 15 minutes it works again', Browser().login('zj_limit').inside)
     check('and the count starts afresh', sql("SELECT count(*) FROM system.login_attempt WHERE username = 'zj_limit'") == '0')
 finally:
-    sql(f"""UPDATE application.request_type SET base_fee = {fees[0]}, area_base_fee = {fees[1] or 'NULL'}, value_base_fee = {fees[2] or 'NULL'} WHERE code = '{task}';
+    sql(f"""DELETE FROM administrative.party_for_rrr WHERE change_user LIKE 'zj%'; DELETE FROM administrative.rrr WHERE change_user LIKE 'zj%'; UPDATE application.request_type SET base_fee = {fees[0]}, area_base_fee = {fees[1] or 'NULL'}, value_base_fee = {fees[2] or 'NULL'} WHERE code = '{task}';
         CREATE TEMP TABLE j AS SELECT id, contact_person_id p FROM application.application WHERE description LIKE '{MARK}%';
         CREATE TEMP TABLE a AS SELECT address_id id FROM party.party WHERE id IN (SELECT p FROM j) AND address_id IS NOT NULL;
         DELETE FROM application.service WHERE application_id IN (SELECT id FROM j); DELETE FROM application.application_property WHERE application_id IN (SELECT id FROM j);
