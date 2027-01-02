@@ -6,6 +6,7 @@ import jakarta.inject.Named;
 import java.io.IOException;
 import java.util.Comparator;
 import java.util.List;
+import java.util.stream.Stream;
 import org.sola.common.RolesConstants;
 import org.sola.services.ejb.administrative.repository.entities.Valuation;
 import org.sola.services.ejb.application.businesslogic.ValuationEJBLocal;
@@ -45,6 +46,16 @@ public class ValuationListBean extends TaskPage {
             valuations.removeValuation(getTask(), valuationId);
             return page("valuation-list");
         });
+    }
+
+    /** A new valuation is confidential, so that others could not see what they recorded. */
+    public boolean isRecordable() {
+        return isWorkable() && isCleared();
+    }
+
+    /** Only for what the page shows: the server checks it again. */
+    static boolean isCleared() {
+        return Stream.of(RolesConstants.CLASSIFICATION_CONFIDENTIAL, RolesConstants.CLASSIFICATION_SECRET, RolesConstants.CLASSIFICATION_TOPSECRET).anyMatch(external()::isUserInRole);
     }
 
     public List<Valuation> getItems() {

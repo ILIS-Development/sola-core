@@ -36,6 +36,7 @@ import jakarta.persistence.Table;
 import org.sola.common.RolesConstants;
 import org.sola.services.common.LocalInfo;
 import org.sola.services.common.repository.ChildEntity;
+import org.sola.services.common.repository.entities.ColumnInfo;
 import org.sola.services.common.repository.ChildEntityList;
 import org.sola.services.common.repository.ExternalEJB;
 import org.sola.services.common.repository.Redact;
@@ -91,6 +92,13 @@ public class Valuation extends AbstractVersionedEntity {
 
     public Valuation() {
         super();
+    }
+
+    /** A new valuation keeps the level it starts with, whoever records it. Changing it later needs the role for that, as everywhere. */
+    @Override
+    public boolean isInsertable(ColumnInfo columnInfo) {
+        return super.isInsertable(columnInfo)
+                || classificationCode != null && AbstractReadOnlyEntity.CLASSIFICATION_CODE_COLUMN_NAME.equals(columnInfo.getColumnName());
     }
 
     public String getId() {

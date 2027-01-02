@@ -7,7 +7,8 @@
     <p:outputPanel id="readOnly" rendered="#{!valuationListBean.workable}">This task cannot be changed now. To work on it, it has to be started on a lodged job, and you need the role for it.</p:outputPanel>
     <h:form id="valuations">
       <p:messages id="messages"/>
-      <p:outputPanel styleClass="actions" rendered="#{valuationListBean.workable}"><p:linkButton id="add" outcome="/valuation" value="Record a valuation"><f:param name="task" value="#{valuationListBean.task}"/></p:linkButton></p:outputPanel>
+      <p:outputPanel id="notCleared" rendered="#{valuationListBean.workable and !valuationListBean.recordable}">New valuations are confidential. To record one you need clearance for confidential information.</p:outputPanel>
+      <p:outputPanel styleClass="actions" rendered="#{valuationListBean.recordable}"><p:linkButton id="add" outcome="/valuation" value="Record a valuation"><f:param name="task" value="#{valuationListBean.task}"/></p:linkButton></p:outputPanel>
       <p:dataTable id="list" value="#{valuationListBean.items}" var="r" emptyMessage="No valuations recorded yet." size="small" paginator="true" rows="50" paginatorAlwaysVisible="false">
         <p:column headerText="Reference"><h:link outcome="/valuation" value="#{r.nr}"><f:param name="task" value="#{valuationListBean.task}"/><f:param name="id" value="#{r.id}"/></h:link></p:column>
         <p:column headerText="Property"><h:link outcome="/property-valuations" value="#{valuationListBean.propertyOf(r)}" disabled="#{r.baUnitBasic == null or !jobBean.valuationsShown}"><f:param name="id" value="#{r.baUnitId}"/></h:link></p:column>

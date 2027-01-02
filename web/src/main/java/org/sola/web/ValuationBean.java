@@ -17,6 +17,8 @@ import java.util.Locale;
 import java.util.Map;
 import org.sola.common.RolesConstants;
 import org.sola.services.ejb.administrative.repository.entities.Valuation;
+import org.sola.services.ejb.administrative.repository.entities.ValuationLevelChange;
+import org.sola.services.ejb.application.businesslogic.LevelOutcome;
 import org.sola.services.ejb.application.businesslogic.PropertyFinderEJBLocal;
 import org.sola.services.ejb.application.businesslogic.ValuationDetails;
 import org.sola.services.ejb.application.businesslogic.ValuationEJBLocal;
@@ -35,6 +37,7 @@ public class ValuationBean extends TaskPage {
     private transient PropertyFinderEJBLocal finder;
     @Inject
     private Labels labels;
+    private static final String EVERYONE = "Everyone who can see the job";
     private boolean loaded;
     private int version;
     private List<SelectItem> types;
@@ -53,7 +56,10 @@ public class ValuationBean extends TaskPage {
     private String type;
     private String valuer;
     private String description;
-    private String classification;
+    private String currentLevel;
+    private String newLevel;
+    private String reason;
+    private List<ValuationLevelChange> levelChanges = List.of();
     private String[] documents = {};
 
     public ValuationBean() {
@@ -70,13 +76,16 @@ public class ValuationBean extends TaskPage {
             refuse(HttpServletResponse.SC_NOT_FOUND);
             return;
         }
-        if (valuation == null && !isWorkable()) {
+        if (valuation == null && !(isWorkable() && ValuationListBean.isCleared())) {
             refuse(HttpServletResponse.SC_FORBIDDEN);
             return;
         }
         List<Source> attached = valuation == null ? null : valuation.getSourceList();
         documentItems = documentItems(job, attached, labels);
         classifications = DocumentAddBean.classificationsFor(external());
+        if (!classifications.isEmpty()) {
+            classifications.put(EVERYONE, RolesConstants.CLASSIFICATION_UNRESTRICTED);
+        }
         if (valuation == null) {
             loadProperties();
         } else {
@@ -90,10 +99,8 @@ public class ValuationBean extends TaskPage {
             type = valuation.getTypeCode();
             valuer = valuation.getSource();
             description = valuation.getDescription();
-            classification = valuation.getClassificationCode();
-            if (classification != null && !classifications.isEmpty() && !classifications.containsValue(classification)) {
-                classifications.put("As it is now", classification); // a special level, set elsewhere
-            }
+            currentLevel = level(valuation.getClassificationCode(), valuation.getRedactCode());
+            levelChanges = valuations.getLevelChanges(getTask(), getId());
             documents = attached == null ? documents : attached.stream().filter(source -> !source.isRedacted()).map(Source::getId).toArray(String[]::new);
         }
         types = new ValuationTypes(valuations.getTypes(Labels.LANGUAGE)).choices(type);
@@ -133,10 +140,62 @@ public class ValuationBean extends TaskPage {
 
     public String save() {
         return attempt(() -> {
-            valuations.saveValuation(getTask(), new ValuationDetails(getId(), version, property, nr, number(amount), date, type, valuer, description, classification, ticked(documents)));
+            valuations.saveValuation(getTask(), new ValuationDetails(getId(), version, property, nr, number(amount), date, type, valuer, description, ticked(documents)));
             tell("Saved.");
             return page("valuation-list");
         });
+    }
+
+    public String changeLevel() {
+        return attempt(() -> {
+            LevelOutcome outcome = valuations.changeLevel(getTask(), getId(), version, newLevel, reason);
+            tell("Saved. Who may see the valuation and its amount: " + level(newLevel, newLevel) + ". " + documents(outcome.changed()) + " the same level."
+                    + (outcome.kept() == 0 ? "" : " " + documents(outcome.kept()) + " another level, for a reason of " + (outcome.kept() == 1 ? "its" : "their") + " own or for another valuation."));
+            return page("valuation") + "&id=" + getId();
+        });
+    }
+
+    private static String documents(int count) {
+        return count == 1 ? "1 document has" : count + " documents have";
+    }
+
+    /** Who may see a valuation, in words. Without a level of its own, SOLA keeps the amount confidential. */
+    static String level(String code, String amountCode) {
+        String amount = amountCode == null || amountCode.isEmpty() ? RolesConstants.CLASSIFICATION_CONFIDENTIAL : amountCode;
+        String all = name(code);
+        return amount.compareTo(code == null || code.isEmpty() ? RolesConstants.CLASSIFICATION_UNRESTRICTED : code) <= 0 ? all : all + " (the amount: " + name(amount) + ")";
+    }
+
+    private static String name(String code) {
+        return code == null || code.isEmpty() ? EVERYONE : switch (code) {
+            case RolesConstants.CLASSIFICATION_UNRESTRICTED -> EVERYONE;
+            case RolesConstants.CLASSIFICATION_RESTRICTED -> "Restricted";
+            case RolesConstants.CLASSIFICATION_CONFIDENTIAL -> "Confidential";
+            case RolesConstants.CLASSIFICATION_SECRET -> "Secret";
+            case RolesConstants.CLASSIFICATION_TOPSECRET -> "Top secret";
+            default -> "A special level";
+        };
+    }
+
+    public String before(ValuationLevelChange change) {
+        return level(change.getFromCode(), change.getFromRedactCode());
+    }
+
+    public String after(ValuationLevelChange change) {
+        return name(change.getToCode());
+    }
+
+    /** Whether this user may change who sees it: not without the role, nor without seeing the amount. */
+    public boolean isLevelChangeable() {
+        return getId() != null && !amountHidden && !classifications.isEmpty();
+    }
+
+    public String getCurrentLevel() {
+        return currentLevel;
+    }
+
+    public List<ValuationLevelChange> getLevelChanges() {
+        return levelChanges;
     }
 
     public List<SelectItem> getTypes() {
@@ -236,12 +295,20 @@ public class ValuationBean extends TaskPage {
         this.description = description;
     }
 
-    public String getClassification() {
-        return classification;
+    public String getNewLevel() {
+        return newLevel;
     }
 
-    public void setClassification(String classification) {
-        this.classification = classification;
+    public void setNewLevel(String newLevel) {
+        this.newLevel = newLevel;
+    }
+
+    public String getReason() {
+        return reason;
+    }
+
+    public void setReason(String reason) {
+        this.reason = reason;
     }
 
     public String[] getDocuments() {
