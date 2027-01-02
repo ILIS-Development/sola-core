@@ -257,7 +257,7 @@ public class WorkflowEJB extends AbstractEJB implements WorkflowEJBLocal {
         return ids;
     }
 
-    private static Set<String> offeredDocuments(Application job, List<Source> alreadyLinked) {
+    static Set<String> offeredDocuments(Application job, List<Source> alreadyLinked) {
         List<Source> documents = new ArrayList<>();
         if (job.getSourceList() != null) {
             documents.addAll(job.getSourceList());

@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.Map;
 import org.sola.services.ejb.application.businesslogic.ApplicationEJBLocal;
 import org.sola.services.ejb.application.businesslogic.InfoRequestEJBLocal;
+import org.sola.services.ejb.application.businesslogic.PropertyFinderEJBLocal;
 import org.sola.services.ejb.application.businesslogic.WorkflowEJBLocal;
 import org.sola.common.RolesConstants;
 import org.sola.services.ejb.application.repository.entities.Application;
@@ -38,14 +39,19 @@ public class JobBean implements Serializable {
     @EJB
     private transient WorkflowEJBLocal workflow;
 
+    @EJB
+    private transient PropertyFinderEJBLocal finder;
+
     /** The tasks that have a page here, and that page. */
     private static final Map<String, String> PAGES = Map.of(RolesConstants.SERVICE_START_NOTIFY, "/notify-list",
-            RolesConstants.SERVICE_START_OBJECTIONS, "/objection-list", RolesConstants.SERVICE_START_PUBLIC_DISPLAY, "/display-list");
+            RolesConstants.SERVICE_START_OBJECTIONS, "/objection-list", RolesConstants.SERVICE_START_PUBLIC_DISPLAY, "/display-list",
+            RolesConstants.SERVICE_START_VALUATION, "/valuation-list");
 
     private String id;
     private Application job;
     private List<InfoRequest> requestList;
     private String propertySearch;
+    private Map<String, String> propertyIds = Map.of();
 
     public void load() throws IOException {
         job = applications.getApplication(id);
@@ -57,6 +63,7 @@ public class JobBean implements Serializable {
             return;
         }
         requestList = requests.getRequests(id);
+        propertyIds = PropertyValuationsBean.mayLook() ? finder.getPropertiesOfLines(id) : Map.of();
     }
 
     public String getId() {
@@ -160,6 +167,15 @@ public class JobBean implements Serializable {
 
     public boolean isManyProperties() {
         return job != null && job.getPropertyList().size() > TaskPage.LONG_LIST;
+    }
+
+    /** The property record of a line, if there is one this user may see. */
+    public String propertyIdOf(ApplicationProperty line) {
+        return propertyIds.get(line.getId());
+    }
+
+    public boolean isValuationsShown() {
+        return PropertyValuationsBean.mayLook();
     }
 
     public String getPropertySearch() {

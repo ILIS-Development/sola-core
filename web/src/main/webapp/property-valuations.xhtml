@@ -1,0 +1,16 @@
+<ui:composition template="/WEB-INF/page.xhtml" xmlns:ui="jakarta.faces.facelets" xmlns:h="jakarta.faces.html" xmlns:f="jakarta.faces.core" xmlns:p="primefaces">
+  <ui:define name="title">Valuations of a property</ui:define>
+  <ui:define name="content">
+    <f:metadata><f:viewParam name="id" value="#{propertyValuationsBean.id}"/><f:viewAction action="#{propertyValuationsBean.load}"/></f:metadata>
+    <h1>Valuations of #{propertyValuationsBean.name}</h1>
+    <p>From all jobs, the newest first. They are recorded and changed under the task Manage Valuations of a job.</p>
+    <p:dataTable id="list" value="#{propertyValuationsBean.items}" var="r" emptyMessage="No valuations recorded." size="small" paginator="true" rows="50" paginatorAlwaysVisible="false">
+      <p:column headerText="Reference"><h:link outcome="/valuation" value="#{r.nr}" disabled="#{propertyValuationsBean.taskOf(r) == null}"><f:param name="task" value="#{propertyValuationsBean.taskOf(r)}"/><f:param name="id" value="#{r.id}"/></h:link></p:column>
+      <p:column headerText="Amount"><h:outputText value="Restricted" rendered="#{r.redacted}"/><h:outputText value="#{r.amount}" rendered="#{!r.redacted}"><f:convertNumber pattern="#,##0.00" locale="en"/></h:outputText></p:column>
+      <p:column headerText="Date"><h:outputText value="#{r.valuationDate}"><f:convertDateTime pattern="d MMM yyyy" timeZone="#{labels.timeZone}"/></h:outputText></p:column>
+      <p:column headerText="Type">#{propertyValuationsBean.types.name(r.typeCode)}</p:column>
+      <p:column headerText="Description">#{r.description}</p:column>
+      <p:column headerText="Documents">#{r.sourceList == null ? 0 : r.sourceList.size()}</p:column>
+    </p:dataTable>
+  </ui:define>
+</ui:composition>

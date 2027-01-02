@@ -1,5 +1,5 @@
 """Real-browser check (Chrome) of login, job search, opening a job and logging out.
-If the job has notification, objection and public display tasks that are not started yet, those are tried too, which leaves records on the job: use a throwaway one.
+If the job has notification, objection, public display and valuation tasks that are not started yet, those are tried too, which leaves records on the job: use a throwaway one.
 Usage: SOLA_TEST_PASSWORD=... browser.py <base url> <user> <job number> <folder for screenshots> [name of a process with a usual period of 30 days]"""
 import base64,json,os,socket,struct,subprocess,sys,tempfile,time,urllib.request
 class CDP:
@@ -157,6 +157,19 @@ try:
             choose('display:type','Noticeboard or poster'); type_('display:place','Browser test office'); type_('display:from_input',time.strftime('%d/%m/%Y')); tab(); type_('display:to_input',soon); tab(); choose('display:status','Ready'); shot('21-display'); bad+=c.js('blocked'); click('display:save')
             t('the display is listed, on display now',wait("document.getElementById('displays:list')!=null&&/Browser test office.*On display now/s.test(document.getElementById('displays:list').textContent)"),c.js('document.body.innerText')[:400]); shot('22-displays'); bad+=c.js('blocked')
             c.js(button("document.querySelector('[id=\"displays:list\"] tbody tr')",'Start objections on this date')+'.click()'); t('its date is filled in for the objection period',wait("document.body.innerText.includes('Nothing is saved yet')&&"+el('period:start_input')+".value=="+json.dumps(time.strftime('%d/%m/%Y')))); shot('23-period'); bad+=c.js('blocked')
+        # Valuations, if the job has that task
+        c.cmd('Page.navigate',url=job); wait(task('Objections')+'!=null')
+        if c.js(f"{task('Valuations')}!=null"):
+            c.cmd('Page.navigate',url=base+'/document-add.xhtml'+job[job.index('?'):]); wait(el('document:file')+'!=null'); choose('document:type','Valuation'); type_('document:reference','browser report'); type_('document:date_input','24/12/2026'); tab()
+            root=c.cmd('DOM.getDocument')['root']['nodeId']; node=c.cmd('DOM.querySelector',nodeId=root,selector='[id="document:file"]')['nodeId']; c.cmd('DOM.setFileInputFiles',files=[path],nodeId=node); click('document:save')
+            wait("location.pathname.endsWith('/job.xhtml')&&"+task('Valuations')+'!=null'); c.js(button(task('Valuations'),'Start')+'.click()'); t('Start opens the valuations',wait(el('valuations:add')+'!=null')); bad+=c.js('blocked'); click('valuations:add')
+            t('its button opens the form',wait(el('valuation:nr')+'!=null')); t('every box for a valuation is directly under its label',c.js(labels_ok))
+            c.js("document.querySelector('[id=\"valuation:property\"]').scrollIntoView({block:'center'})"); click('valuation:property'); time.sleep(.6); item="[...document.querySelectorAll('[id=\"valuation:property_panel\"] li')].filter(e=>e.offsetParent)[1]"; wait(item+'!=null')
+            x,y=c.js(f"(()=>{{const r={item}.getBoundingClientRect();return [r.left+20,r.top+r.height/2]}})()"); c.click(x,y); time.sleep(.5)
+            type_('valuation:nr','BT V1'); type_('valuation:amount','310,000.50'); type_('valuation:date_input','01/11/2026'); tab(); choose('valuation:type','Market'); shot('24-valuation'); bad+=c.js('blocked'); click('valuation:save')
+            t('without a document it is refused, and the amount stays filled in',wait("document.body.innerText.includes('Tick at least one document')") and c.js(el('valuation:amount')+'.value')=='310,000.50'); c.js("[...document.querySelectorAll('[id=\"valuation:documents\"] tr')].find(r=>r.textContent.includes('browser report')||r.textContent.includes('Valuation')).querySelector('input').click()"); click('valuation:save')
+            t('the valuation is listed',wait("document.getElementById('valuations:list')!=null&&/BT V1.*310,000.50.*Market/s.test(document.getElementById('valuations:list').textContent)"),c.js('document.body.innerText')[:400]); shot('25-valuations'); bad+=c.js('blocked')
+            c.js("document.querySelectorAll('[id=\"valuations:list\"] tbody a')[1].click()"); t('the property opens, with all its valuations',wait("location.pathname.endsWith('/property-valuations.xhtml')&&document.getElementById('list').textContent.includes('BT V1')")); shot('26-property'); bad+=c.js('blocked')
         c.cmd('Page.navigate',url=job); wait(task('Objections')+'!=null'); c.js("window.asked=0;window.confirm=()=>{asked++;return false}"); c.js(button(task('Objections'),'Complete')+'.click()'); time.sleep(1); t('Complete asks first',c.js('window.asked')==1 and c.js(button(task('Objections'),'Complete')+'!=null'))
         c.js("window.confirm=()=>true"); c.js(button(task('Objections'),'Complete')+'.click()'); t('the task is completed',wait(button(task('Objections'),'Reopen')+'!=null')); t('with a warning, as the objection is not settled',c.js("document.body.innerText.includes('not settled yet: 1 of 1.')")); shot('14-warning'); bad+=c.js('blocked')
     click('session:logout'); t('logging out returns to the login page',wait(el('login:go')+'!=null'))

@@ -1,0 +1,44 @@
+<ui:composition template="/WEB-INF/page.xhtml" xmlns:ui="jakarta.faces.facelets" xmlns:h="jakarta.faces.html" xmlns:f="jakarta.faces.core" xmlns:p="primefaces">
+  <ui:define name="title">Valuation</ui:define>
+  <ui:define name="content">
+    <f:metadata><f:viewParam name="task" value="#{valuationBean.task}"/><f:viewParam name="id" value="#{valuationBean.id}"/><f:viewAction action="#{valuationBean.load}"/></f:metadata>
+    <p><h:link id="back" outcome="/job" value="Job #{valuationBean.jobNr}"><f:param name="id" value="#{valuationBean.jobId}"/></h:link> &#8250; <h:link id="all" outcome="/valuation-list" value="All valuations"><f:param name="task" value="#{valuationBean.task}"/></h:link></p>
+    <h1>#{valuationBean.id == null ? 'Record a valuation' : 'Valuation '.concat(valuationBean.nr)}</h1>
+    <p:outputPanel id="readOnly" rendered="#{!valuationBean.workable}">This task cannot be changed now. To work on it, it has to be started on a lodged job, and you need the role for it.</p:outputPanel>
+    <h:form id="valuation" autocomplete="off">
+      <p:messages id="messages"/>
+      <h2>Property</h2>
+      <h:panelGroup id="about" layout="block" rendered="#{valuationBean.id == null}">
+        <div class="fields"><div><p:outputLabel for="property" value="The property valued *"/>
+          <p:selectOneMenu id="property" value="#{valuationBean.property}" filter="true" filterMatchMode="contains"><f:selectItem itemLabel="Choose..." itemValue=""/><f:selectItems value="#{valuationBean.propertyItems}"/></p:selectOneMenu></div></div>
+        <div class="add">
+          <div><p:outputLabel for="propertySearch" value="#{valuationBean.manyProperties ? 'Too many on this job to list. Reference, or name of an owner or State Landholder' : 'Not in the list? Reference, or name of an owner or State Landholder'}"/><p:inputText id="propertySearch" value="#{valuationBean.propertySearch}" maxlength="100"/></div>
+          <p:commandButton id="findProperty" value="Find property" action="#{valuationBean.findProperty}" process="@this propertySearch property" update="about" styleClass="ui-button-secondary"/>
+          <h:outputText id="searchResult" value="#{valuationBean.searchResult}"/>
+        </div>
+        <p>The property cannot be changed after saving.</p>
+      </h:panelGroup>
+      <h:panelGroup layout="block" rendered="#{valuationBean.id != null}"><p id="propertyName">#{valuationBean.propertyName} <h:link id="others" outcome="/property-valuations" value="All valuations of this property" rendered="#{valuationBean.property != null and jobBean.valuationsShown}"><f:param name="id" value="#{valuationBean.property}"/></h:link></p></h:panelGroup>
+      <h2>Valuation</h2>
+      <div class="fields">
+        <div><p:outputLabel for="nr" value="Reference *"/><p:inputText id="nr" value="#{valuationBean.nr}" maxlength="40" disabled="#{!valuationBean.workable}"/></div>
+        <ui:fragment rendered="#{!valuationBean.amountHidden}"><div><p:outputLabel for="amount" value="Amount *"/><p:inputText id="amount" value="#{valuationBean.amount}" disabled="#{!valuationBean.workable}" maxlength="22"/></div></ui:fragment>
+        <ui:fragment rendered="#{valuationBean.amountHidden}"><div><h:outputLabel for="hidden" value="Amount"/><p:inputText id="hidden" value="Restricted" disabled="true"/></div></ui:fragment>
+        <div><p:outputLabel for="date" value="Date of valuation *"/><p:datePicker id="date" value="#{valuationBean.date}" pattern="dd/MM/yyyy" timeZone="#{labels.timeZone}" showIcon="true" showOnFocus="false" disabled="#{!valuationBean.workable}" converterMessage="The date must look like 31/12/2026."/></div>
+        <div><p:outputLabel for="type" value="Type *"/><p:selectOneMenu id="type" value="#{valuationBean.type}" disabled="#{!valuationBean.workable}"><f:selectItem itemLabel="Choose..." itemValue=""/><f:selectItems value="#{valuationBean.types}"/></p:selectOneMenu></div>
+        <ui:fragment rendered="#{!empty valuationBean.classifications}"><div><p:outputLabel for="classification" value="Who may see it"/>
+          <p:selectOneMenu id="classification" value="#{valuationBean.classification}" disabled="#{!valuationBean.workable}"><f:selectItem itemLabel="Everyone who can see the job" itemValue=""/><f:selectItems value="#{valuationBean.classifications}"/></p:selectOneMenu></div></ui:fragment>
+      </div>
+      <p>The amount is always shown only to users cleared for confidential information.</p>
+      <div class="fields wide"><div><p:outputLabel for="description" value="Description"/><h:inputTextarea id="description" value="#{valuationBean.description}" rows="4" disabled="#{!valuationBean.workable}"/></div></div>
+      <h2>Documents *</h2>
+      <p>At least one, such as the valuation report.</p>
+      <h:outputText value="The job has no documents. Add them on the job first, then tick them here." rendered="#{empty valuationBean.documentItems}"/>
+      <h:selectManyCheckbox id="documents" value="#{valuationBean.documents}" layout="pageDirection" styleClass="ticks" disabled="#{!valuationBean.workable}" rendered="#{!empty valuationBean.documentItems}"><f:selectItems value="#{valuationBean.documentItems}"/></h:selectManyCheckbox>
+      <div class="actions">
+        <p:commandButton id="save" value="Save" action="#{valuationBean.save}" ajax="false" rendered="#{valuationBean.workable}"/>
+        <h:link value="#{valuationBean.workable ? 'Cancel' : 'Back to the list'}" outcome="/valuation-list"><f:param name="task" value="#{valuationBean.task}"/></h:link>
+      </div>
+    </h:form>
+  </ui:define>
+</ui:composition>

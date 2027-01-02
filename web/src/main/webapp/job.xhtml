@@ -51,6 +51,7 @@
         <p:column headerText="Area">#{r.area}</p:column>
         <p:column headerText="Locality">#{r.locality}</p:column>
         <p:column headerText="Manager">#{r.propertyManager}</p:column>
+        <p:column headerText="" rendered="#{jobBean.valuationsShown}"><h:link outcome="/property-valuations" value="Valuations" rendered="#{jobBean.propertyIdOf(r) != null}"><f:param name="id" value="#{jobBean.propertyIdOf(r)}"/></h:link></p:column>
       </p:dataTable>
       <h2>Parcels</h2>
       <p:dataTable id="parcels" value="#{jobBean.job.cadastreObjectList}" var="r" emptyMessage="No parcels." size="small" paginator="true" rows="50" paginatorAlwaysVisible="false">

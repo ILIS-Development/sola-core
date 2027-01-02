@@ -66,7 +66,7 @@ public class DocumentAddBean implements Serializable {
     }
 
     /** The levels the user may give: none without the role to classify, and none above their own, or they would lock themselves out. */
-    private static Map<String, String> classificationsFor(ExternalContext external) {
+    static Map<String, String> classificationsFor(ExternalContext external) {
         Map<String, String> result = new LinkedHashMap<>();
         if (!external.isUserInRole(RolesConstants.CLASSIFICATION_CHANGE_CLASS)) {
             return result;

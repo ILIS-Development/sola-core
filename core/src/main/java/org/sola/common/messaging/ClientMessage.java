@@ -396,6 +396,14 @@ public class ClientMessage {
     public static final String CHECK_LETTER_PEOPLE = CHECK + "166";
     /** clichck167 - To keep the letters with the job you need the roles to change jobs and to add documents. */
     public static final String CHECK_LETTER_ROLES = CHECK + "167";
+    /** clichck168 - Fill in the reference, the date and the type of the valuation. */
+    public static final String CHECK_VALUATION_NEEDED = CHECK + "168";
+    /** clichck169 - Fill in the amount of the valuation: a number such as 310000 or 310,000.50, not below zero. */
+    public static final String CHECK_VALUATION_AMOUNT = CHECK + "169";
+    /** clichck170 - Tick at least one document, such as the valuation report. Add it on the job first if it is not there yet. */
+    public static final String CHECK_VALUATION_DOCUMENT = CHECK + "170";
+    /** clichck171 - Choose the property the valuation is about. */
+    public static final String CHECK_VALUATION_PROPERTY = CHECK + "171";
     /** clichck110 - Only a lodged job can be changed. */
     public static final String CHECK_APP_NOT_EDITABLE = CHECK + "110";
     /**
