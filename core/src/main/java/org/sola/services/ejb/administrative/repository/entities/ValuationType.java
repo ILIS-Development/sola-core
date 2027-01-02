@@ -27,17 +27,19 @@
  */
 package org.sola.services.ejb.administrative.repository.entities;
 
+import jakarta.persistence.Cacheable;
 import jakarta.persistence.Table;
 import org.sola.services.common.repository.DefaultSorter;
-import org.sola.services.common.repository.entities.AbstractCodeEntity;
+import org.sola.services.ejb.application.repository.entities.AbstractProtectedCode;
 
 /**
  * Entity representing the administrative.valuation_type code table.
  * @author Troy 
  */
+@Cacheable(false) // read fresh each time, so that a change to the list counts at once
 @Table(name = "valuation_type", schema = "administrative")
 @DefaultSorter(sortString="display_value")
-public class ValuationType extends AbstractCodeEntity {
+public class ValuationType extends AbstractProtectedCode {
 
     public ValuationType() {
         super();

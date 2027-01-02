@@ -1,0 +1,25 @@
+<ui:composition template="/WEB-INF/page.xhtml" xmlns:ui="jakarta.faces.facelets" xmlns:h="jakarta.faces.html" xmlns:f="jakarta.faces.core" xmlns:p="primefaces">
+  <ui:define name="title">Valuations</ui:define>
+  <ui:define name="content">
+    <f:metadata><f:viewParam name="task" value="#{valuationListBean.task}"/><f:viewAction action="#{valuationListBean.load}"/></f:metadata>
+    <p><h:link id="back" outcome="/job" value="Job #{valuationListBean.jobNr}"><f:param name="id" value="#{valuationListBean.jobId}"/></h:link></p>
+    <h1>Valuations</h1>
+    <p:outputPanel id="readOnly" rendered="#{!valuationListBean.workable}">This task cannot be changed now. To work on it, it has to be started on a lodged job, and you need the role for it.</p:outputPanel>
+    <h:form id="valuations">
+      <p:messages id="messages"/>
+      <p:outputPanel styleClass="actions" rendered="#{valuationListBean.workable}"><p:linkButton id="add" outcome="/valuation" value="Record a valuation"><f:param name="task" value="#{valuationListBean.task}"/></p:linkButton></p:outputPanel>
+      <p:dataTable id="list" value="#{valuationListBean.items}" var="r" emptyMessage="No valuations recorded yet." size="small" paginator="true" rows="50" paginatorAlwaysVisible="false">
+        <p:column headerText="Reference"><h:link outcome="/valuation" value="#{r.nr}"><f:param name="task" value="#{valuationListBean.task}"/><f:param name="id" value="#{r.id}"/></h:link></p:column>
+        <p:column headerText="Property"><h:link outcome="/property-valuations" value="#{valuationListBean.propertyOf(r)}" disabled="#{r.baUnitBasic == null or !jobBean.valuationsShown}"><f:param name="id" value="#{r.baUnitId}"/></h:link></p:column>
+        <p:column headerText="Area (m²)">#{r.baUnitBasic.area}</p:column>
+        <p:column headerText="Amount"><h:outputText value="Restricted" rendered="#{r.redacted}"/><h:outputText value="#{r.amount}" rendered="#{!r.redacted}"><f:convertNumber pattern="#,##0.00" locale="en"/></h:outputText></p:column>
+        <p:column headerText="Date"><h:outputText value="#{r.valuationDate}"><f:convertDateTime pattern="d MMM yyyy" timeZone="#{labels.timeZone}"/></h:outputText></p:column>
+        <p:column headerText="Type">#{valuationListBean.types.name(r.typeCode)}</p:column>
+        <p:column headerText="Valuer">#{r.source}</p:column>
+        <p:column headerText="Description">#{r.description}</p:column>
+        <p:column headerText="Documents">#{r.sourceList == null ? 0 : r.sourceList.size()}</p:column>
+        <p:column headerText="" rendered="#{valuationListBean.workable}"><p:commandButton value="Delete" rendered="#{true}" action="#{valuationListBean.remove(r.id)}" ajax="false" immediate="true" styleClass="ui-button-secondary" onclick="if (!confirm('Delete this valuation?')) return false;"/></p:column>
+      </p:dataTable>
+    </h:form>
+  </ui:define>
+</ui:composition>

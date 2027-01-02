@@ -106,6 +106,7 @@ import org.sola.services.common.repository.entities.AbstractEntity;
     RolesConstants.CLASSIFICATION_SUPPRESSION_ORDER,
     RolesConstants.SERVICE_START_CHECKLIST,
     RolesConstants.SERVICE_START_PUBLIC_DISPLAY,
+    RolesConstants.SERVICE_START_VALUATION,
     RolesConstants.SERVICE_START_OBJECTIONS,
     RolesConstants.SERVICE_START_NOTIFY,
     RolesConstants.SERVICE_START_NEGOTIATE,

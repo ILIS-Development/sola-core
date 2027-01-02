@@ -14,7 +14,8 @@ import org.sola.services.ejb.application.repository.entities.Holding;
 
 @Stateless
 @EJB(name = "java:app/PropertyFinderEJBLocal", beanInterface = PropertyFinderEJBLocal.class)
-@RolesAllowed({RolesConstants.SERVICE_START_OBJECTIONS, RolesConstants.SERVICE_START_NOTIFY, RolesConstants.ADMINISTRATIVE_BA_UNIT_SEARCH})
+@RolesAllowed({RolesConstants.SERVICE_START_OBJECTIONS, RolesConstants.SERVICE_START_NOTIFY, RolesConstants.SERVICE_START_VALUATION,
+    RolesConstants.ADMINISTRATIVE_BA_UNIT_SEARCH})
 public class PropertyFinderEJB extends AbstractEJB implements PropertyFinderEJBLocal {
 
     private Map<String, Object> params(String sql) {
@@ -61,6 +62,15 @@ public class PropertyFinderEJB extends AbstractEJB implements PropertyFinderEJBL
         Map<String, Object> params = params(PropertySqlProvider.COUNT_VISIBLE);
         params.put(PropertySqlProvider.PROPERTY_ID, propertyId);
         return getRepository().getScalar(Integer.class, params) > 0;
+    }
+
+    @Override
+    public Map<String, String> getPropertiesOfLines(String jobId) {
+        Map<String, Object> params = params(PropertySqlProvider.SELECT_JOB_LINES);
+        params.put(PropertySqlProvider.JOB_ID, jobId);
+        Map<String, String> properties = new HashMap<>();
+        holdings(params).forEach(line -> properties.put(line.getId(), line.getPropertyId()));
+        return properties;
     }
 
     @Override

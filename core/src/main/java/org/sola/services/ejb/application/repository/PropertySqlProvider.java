@@ -6,6 +6,7 @@ public final class PropertySqlProvider {
     public static final String PROPERTY_ID = "propertyId";
     public static final String PARTY_ID = "partyId";
     public static final String TASK_ID = "taskId";
+    public static final String JOB_ID = "jobId";
     public static final String OBJECTION_ID = "objectionId";
     public static final String USERNAME = "username";
     public static final String LANGUAGE = "language";
@@ -62,6 +63,13 @@ public final class PropertySqlProvider {
             + "ORDER BY lower(concat_ws(' ', b.name_firstpart, b.name_lastpart)) <> lower(#{text}), property, b.id LIMIT " + (LIMIT + 1);
 
     public static final String COUNT_VISIBLE = "SELECT count(*)::int FROM administrative.ba_unit b WHERE b.id = #{propertyId} AND " + cleared("b", true);
+
+    /** The property record of each line on a job. Lines typed in by hand have no link to it, so those are matched by their reference. */
+    public static final String SELECT_JOB_LINES = "SELECT DISTINCT ON (line.id) line.id, b.id AS ba_unit_id FROM ("
+            + "SELECT ap.id, ap.ba_unit_id FROM application.application_property ap WHERE ap.application_id = #{jobId} AND ap.ba_unit_id IS NOT NULL "
+            + "UNION ALL SELECT ap.id, x.id FROM application.application_property ap JOIN administrative.ba_unit x ON x.name_firstpart = ap.name_firstpart AND x.name_lastpart = ap.name_lastpart "
+            + "WHERE ap.application_id = #{jobId} AND ap.ba_unit_id IS NULL AND x.status_code <> 'historic') line JOIN administrative.ba_unit b ON b.id = line.ba_unit_id "
+            + "WHERE " + cleared("b", true) + " ORDER BY line.id, b.status_code <> 'current', b.id";
 
     public static final String SELECT_OTHER_OBJECTIONS = "SELECT coalesce(o.nr, '') FROM application.objection o JOIN application.objection_property op ON op.objection_id = o.id "
             + "WHERE o.service_id = #{taskId} AND op.ba_unit_id = #{propertyId} AND o.id <> #{objectionId} AND " + cleared("o", true) + " ORDER BY o.lodged_date";

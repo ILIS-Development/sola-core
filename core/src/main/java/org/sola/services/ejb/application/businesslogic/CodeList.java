@@ -1,5 +1,6 @@
 package org.sola.services.ejb.application.businesslogic;
 
+import org.sola.services.ejb.administrative.repository.entities.ValuationType;
 import org.sola.services.ejb.application.repository.entities.AbstractProtectedCode;
 import org.sola.services.ejb.application.repository.entities.EmailTemplate;
 import org.sola.services.ejb.application.repository.entities.InfoRequestType;
@@ -16,7 +17,8 @@ public enum CodeList {
     OBJECTION_PERIOD("Objection periods, by process", ObjectionPeriodType.class),
     INFO_REQUEST("Requests for information, with the time to reply", InfoRequestType.class),
     EMAIL_TEMPLATE("Standard texts for emails and letters", EmailTemplate.class),
-    DISPLAY_TYPE("Public display, kinds", PublicDisplayItemType.class);
+    DISPLAY_TYPE("Public display, kinds", PublicDisplayItemType.class),
+    VALUATION_TYPE("Valuations, types", ValuationType.class);
 
     private final String label;
     private final Class<? extends AbstractProtectedCode> type;
