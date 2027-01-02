@@ -384,6 +384,18 @@ public class ClientMessage {
     public static final String CHECK_DISPLAY_NEEDED = CHECK + "160";
     /** clichck161 - Fill in both dates or only the first. The display cannot end before it starts. */
     public static final String CHECK_DISPLAY_DATES = CHECK + "161";
+    /** clichck162 - Fill in the name of the office, at most 100 characters, and check the email address. */
+    public static final String CHECK_OFFICE = CHECK + "162";
+    /** clichck163 - The logo has to be a PNG or JPG picture of at most 2 MB, and at most 5,000 dots wide and high. */
+    public static final String CHECK_LOGO = CHECK + "163";
+    /** clichck164 - Letters need the name and address of the office. An administrator fills them in under Settings, Office details. */
+    public static final String CHECK_OFFICE_NEEDED = CHECK + "164";
+    /** clichck165 - Fill in the heading and the text of the letter. */
+    public static final String CHECK_LETTER_TEXT = CHECK + "165";
+    /** clichck166 - There is nobody to write to: nobody is chosen, or none of them has a postal address, or you may not see their details. */
+    public static final String CHECK_LETTER_PEOPLE = CHECK + "166";
+    /** clichck167 - To keep the letters with the job you need the roles to change jobs and to add documents. */
+    public static final String CHECK_LETTER_ROLES = CHECK + "167";
     /** clichck110 - Only a lodged job can be changed. */
     public static final String CHECK_APP_NOT_EDITABLE = CHECK + "110";
     /**

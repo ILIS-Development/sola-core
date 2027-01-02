@@ -12,7 +12,7 @@ import java.util.regex.Pattern;
 import org.sola.common.SOLAException;
 import org.sola.common.messaging.ClientMessage;
 
-/** Fills in the fields of an email, written as SOLA writes them in its other emails: #{name}. */
+/** Fills in the fields of an email or letter, written as SOLA writes them in its other emails: #{name}. */
 public final class NoticeText {
 
     public static final String NAME = "name";
@@ -31,7 +31,7 @@ public final class NoticeText {
     private NoticeText() {
     }
 
-    /** A field that is unknown, or has no value, is an error: an email must not go out with a gap in it. */
+    /** A field that is unknown, or has no value, is an error: it must not go out with a gap in it. */
     static String fill(String text, Map<String, String> values) {
         check(text, values.keySet());
         Matcher field = FIELD.matcher(text);

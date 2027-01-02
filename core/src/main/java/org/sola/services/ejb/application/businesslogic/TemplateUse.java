@@ -3,10 +3,11 @@ package org.sola.services.ejb.application.businesslogic;
 import java.util.List;
 import java.util.stream.Stream;
 
-/** Where an email is written, and the fields that can be filled in there. */
+/** Where an email or letter is written, and the fields that can be filled in there. */
 public enum TemplateUse {
 
-    NOTICE("People to notify", NoticeText.CLOSING_DATE),
+    NOTICE("Emails to people to notify", NoticeText.CLOSING_DATE),
+    LETTER("Letters to people to notify", NoticeText.CLOSING_DATE),
     OBJECTION("Asking an objector for information", NoticeText.OBJECTION, NoticeText.OBJECTION_TEXT, NoticeText.REQUEST, NoticeText.REPLY_BY),
     JOB("Asking the contact of a job", NoticeText.REQUEST, NoticeText.REPLY_BY);
 

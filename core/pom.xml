@@ -8,6 +8,11 @@
     <dependency><groupId>jakarta.platform</groupId><artifactId>jakarta.jakartaee-api</artifactId></dependency>
     <dependency><groupId>org.mybatis</groupId><artifactId>mybatis</artifactId></dependency>
     <dependency><groupId>org.locationtech.jts</groupId><artifactId>jts-core</artifactId></dependency>
+    <!-- Letters and reports: the library, PDF, the compiler for the designs, and fonts that do not depend on the server -->
+    <dependency><groupId>net.sf.jasperreports</groupId><artifactId>jasperreports</artifactId></dependency>
+    <dependency><groupId>net.sf.jasperreports</groupId><artifactId>jasperreports-pdf</artifactId></dependency>
+    <dependency><groupId>net.sf.jasperreports</groupId><artifactId>jasperreports-jdt</artifactId></dependency>
+    <dependency><groupId>net.sf.jasperreports</groupId><artifactId>jasperreports-fonts</artifactId></dependency>
     <dependency><groupId>org.junit.jupiter</groupId><artifactId>junit-jupiter</artifactId></dependency>
     <!-- The version that deploy/Dockerfile puts on the server -->
     <dependency><groupId>org.postgresql</groupId><artifactId>postgresql</artifactId><version>42.7.15</version><scope>provided</scope></dependency>
