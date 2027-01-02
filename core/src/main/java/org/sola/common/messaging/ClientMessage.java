@@ -404,6 +404,12 @@ public class ClientMessage {
     public static final String CHECK_VALUATION_DOCUMENT = CHECK + "170";
     /** clichck171 - Choose the property the valuation is about. */
     public static final String CHECK_VALUATION_PROPERTY = CHECK + "171";
+    /** clichck172 - A new valuation is confidential. To record one you need clearance for confidential information. */
+    public static final String CHECK_VALUATION_CLEARANCE = CHECK + "172";
+    /** clichck173 - Choose who may see the valuation, and give the reason. */
+    public static final String CHECK_VALUATION_LEVEL = CHECK + "173";
+    /** clichck174 - The valuation has that level already. */
+    public static final String CHECK_VALUATION_SAME_LEVEL = CHECK + "174";
     /** clichck110 - Only a lodged job can be changed. */
     public static final String CHECK_APP_NOT_EDITABLE = CHECK + "110";
     /**

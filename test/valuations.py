@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tests the valuations task: recording, changing and deleting valuations, who may see them and their amounts, all valuations of a property, and the list of types.
+"""Tests the valuations task: recording, changing and deleting valuations, who may see them, their amounts and their documents, and changing that, all valuations of a property, and the list of types.
 It makes its own properties and jobs, and removes them. Usage: valuations.py <base url> <command that runs psql on the trial database> ..."""
 from trial import *
 
@@ -116,29 +116,73 @@ try:
     save(work.get(page(a)), page(a), documents=[])
     check('but not the last one', 'Tick at least one document' in work.text and sql(f"SELECT count(*) FROM administrative.source_describes_valuation WHERE valuation_id = '{a}'") == '1')
 
-    # The amount is for users cleared for confidential information
+    # Confidential from the start: the valuation, its amount and its documents
+    level = lambda v: val("coalesce(classification_code, '-') || '|' || coalesce(redact_code, '-')", f"id = '{v}'")
+    dlevel = lambda d: sql(f"SELECT coalesce(classification_code, '-') FROM source.source WHERE id = '{d}'")
+    c = byref('C')
+    check('a new valuation is confidential, whoever records it', all(level(v) == '03SEC_Confidential|-' for v in (a, byref('B'), c)), level(a))
+    check('and so are its documents, also one added later', dlevel(report) == dlevel(plan) == '03SEC_Confidential', dlevel(plan))
+    check('the form says so', 'A new valuation is Confidential' in work.get(new).text)
+    check('without clearance the list is empty, and says why nothing can be recorded', not rows(low.get(vlist), CODE) and 'To record one you need clearance' in low.text and 'valuations:add' not in low.raw)
+    check('there is no form for a new one', low.get(new).status == 403)
+    check('nor the valuation itself', low.get(page(a)).status == 404)
+    file = f'/document?job={job}&source={report}'
+    check('the document is not on their job page', report not in low.get(path).raw and report in work.get(path).raw, (report in low.raw, report in work.raw, work.status))
+    check('a cleared user can open its file, they cannot', work.get(file).status == 200 and low.get(file).status == 404, (work.status, low.status))
+
+    # Changing the level
+    change = lambda user, v, code, why='Offer-back <b>claim</b>': user.get(page(v)).submit(page(v), 'levels', 'change', level_input=code, reason=why)
+    log = lambda v: sql(f"SELECT count(*) FROM administrative.valuation_level_change WHERE valuation_id = '{v}'")
+    check('without the role nobody changes a level, but they see what it is', 'levels:change' not in work.get(page(a)).raw and '<p id="level">Confidential</p>' in work.raw, work.raw[work.raw.find('id="level"')-20:][:120])
+    cls.get(page(a))
+    levels = re.search(r'<select[^>]*name="levels:level_input".*?</select>', cls.raw, re.S).group(0)
+    check('with it, levels up to their own are offered', all(x in levels for x in ('01SEC', '02SEC', '03SEC')) and '04SEC' not in levels)
+    change(cls, a, '', 'Why')
+    check('a level is needed', 'Choose who may see the valuation, and give the reason' in cls.text and log(a) == '0')
+    change(cls, a, '01SEC_Unrestricted', ' ')
+    check('and a reason', 'give the reason' in cls.text and log(a) == '0' and level(a) == '03SEC_Confidential|-')
+    change(cls, a, '05SEC_TopSecret')
+    check('a level above their own is not accepted', level(a) == '03SEC_Confidential|-' and log(a) == '0')
+    change(cls, a, '03SEC_Confidential')
+    check('the level it has already is no change', 'has that level already' in cls.text and log(a) == '0', cls.text[-300:])
+    sql(f"UPDATE source.source SET classification_code = NULL WHERE id = '{plan}'")
+    change(cls, a, '01SEC_Unrestricted')
+    check('it can be lifted, and the amount with it', level(a) == '-|01SEC_Unrestricted' and rows(low.get(vlist), f'{CODE} A', '320,000.00') and '320,000' in low.get(page(a)).raw, cls.text[-300:])
+    check('a document that serves another valuation stays as strict as that one', dlevel(report) == '03SEC_Confidential' and '1 document has another level' in cls.text, cls.text[-900:-500])
+    check('who, when and why are kept and shown', log(a) == '1' and rows(cls.get(page(a)), 'Test zv_class', 'Confidential', 'Everyone who can see the job', 'Offer-back <b>claim</b>') and '<b>claim' not in cls.raw, cls.text[-400:])
+    save(low.get(page(a)), page(a), nr=f'{CODE} A2', documents=[])
+    check('the hidden document still counts for someone who cannot see it', val('nr', f"id = '{a}'") == f'{CODE} A2' and sql(f"SELECT source_id FROM administrative.source_describes_valuation WHERE valuation_id = '{a}'") == report, low.text[-300:])
+    change(cls, byref('B'), '01SEC_Unrestricted'); change(cls, c, '01SEC_Unrestricted', 'Court order')
+    check('once no valuation needs it, the document is open too', dlevel(report) == '-' and '1 document has the same level' in cls.text and low.get(file).status == 200, cls.text[-900:-500])
+    change(cls, c, '02SEC_Restricted')
+    check('a level between is for the amount as well', level(c) == '02SEC_Restricted|02SEC_Restricted' and dlevel(report) == '02SEC_Restricted' and low.get(page(c)).status == 404 and rows(work.get(vlist), f'{CODE} C', '250,000.00'))
+    sql(f"UPDATE source.source SET classification_code = '05SEC_TopSecret' WHERE id = '{report}'")
+    change(cls, c, '01SEC_Unrestricted')
+    check('a document with a higher level of its own, hidden from the user, keeps it', dlevel(report) == '05SEC_TopSecret' and '1 document has another level' in cls.text, cls.text[-900:-500])
+    sql(f"UPDATE source.source SET classification_code = NULL WHERE id = '{report}'")
+    old = Browser().login('zv_class').get(page(c))
+    save(work.get(page(c)), page(c), description='Newer', documents=report)
+    old.submit(page(c), 'levels', 'change', level_input='03SEC_Confidential', reason='Old page')
+    check('someone with the old page open does not change it', 'Someone else has changed this' in old.text and level(c) == '-|01SEC_Unrestricted', old.text[-300:])
+    save(work.get(page(a)), page(a), description='Changed', documents=report)
+    check('an ordinary change keeps the level and the valuer', val("description || '|' || source", f"id = '{a}'") == 'Changed|Vera <i>Valuer</i>' and level(a) == '-|01SEC_Unrestricted')
+    low.get(page(a)).post(page(a), 'levels', **{'levels:change': '', 'levels:level_input': '02SEC_Restricted', 'levels:reason': 'x'})
+    check('sending a change without the role does nothing', level(a) == '-|01SEC_Unrestricted')
+
+    # Valuations from before this, or from the desktop: open, but with the amount confidential
+    sql(f"UPDATE administrative.valuation SET redact_code = NULL WHERE id IN ('{a}', '{c}')")
     low.get(vlist)
-    check('without clearance the list hides the amount', rows(low, f'{CODE} A', 'Restricted') and '320,000' not in low.text)
+    check('without clearance the list hides such an amount', rows(low, f'{CODE} A', 'Restricted') and '320,000' not in low.text)
     check('and so does the valuation', '320' not in low.get(page(a)).text.split('id="valuation"')[1].split('Documents *')[0] and 'valuation:amount' not in low.raw)
-    save(low, page(a), nr=f'{CODE} A2', amount='5', documents=report)
+    check('its level is explained', 'Everyone who can see the job (the amount: Confidential)' in low.text)
+    save(low, page(a), amount='5', documents=report)
     check('saving without seeing the amount keeps it', val("nr || '|' || amount", f"id = '{a}'") == f'{CODE} A2|320000.00', low.text[-300:])
     sql(f"UPDATE administrative.valuation SET redact_code = '05SEC_TopSecret' WHERE id = '{a}'")
     check('a higher level on the amount is kept to', '320,000' not in work.get(vlist).text)
+    check('and nobody opens an amount they may not see', 'levels:change' not in cls.get(page(a)).raw)
     sql(f"UPDATE administrative.valuation SET redact_code = NULL WHERE id = '{a}'")
-
-    # Who may see the whole valuation
-    check('without the role nobody sets a level', 'valuation:classification' not in work.get(page(a)).raw)
-    cls.get(page(a))
-    levels = re.search(r'<select[^>]*name="valuation:classification_input".*?</select>', cls.raw, re.S).group(0)
-    check('with it, levels up to their own are offered', '03SEC_Confidential' in levels and '04SEC_Secret' not in levels)
-    save(cls, page(a), classification_input='05SEC_TopSecret', documents=report)
-    check('a level above their own is not saved', val("coalesce(classification_code, '')", f"id = '{a}'") == '')
-    save(cls.get(page(a)), page(a), classification_input='03SEC_Confidential', documents=report)
-    check('a level is saved', val('classification_code', f"id = '{a}'") == '03SEC_Confidential', cls.text[-300:])
-    check('those below it do not see the valuation at all', not rows(low.get(vlist), f'{CODE} A2') and low.get(page(a)).status == 404 and rows(low.get(vlist), f'{CODE} C'))
-    save(work.get(page(a)), page(a), description='Changed', documents=report)
-    check('a change of something else keeps the valuer', val('source', f"id = '{a}'") == 'Vera <i>Valuer</i>')
-    check('a change by someone without the role keeps the level', val("classification_code || description", f"id = '{a}'") == '03SEC_ConfidentialChanged')
+    change(cls, a, '03SEC_Confidential', 'Negotiation')
+    check('such a valuation can be made confidential, with its document', level(a) == '03SEC_Confidential|03SEC_Confidential' and dlevel(report) == '03SEC_Confidential' and not rows(low.get(vlist), f'{CODE} A2') and rows(low.get(vlist), f'{CODE} C'))
 
     # All valuations of a property
     prop = lambda n: f'/property-valuations.xhtml?id={CODE}p{n}'
@@ -164,7 +208,6 @@ try:
     view.get(vlist)
     check('someone who may only view jobs sees the list, and nothing to press', view.status == 200 and rows(view, f'{CODE} C') and not any(w in view.text for w in ('Record a valuation', 'Delete')))
     check('but not a new one', view.get(new).status == 403)
-    c = byref('C')
     view.get(page(c)).post(page(c), 'valuation', save='', nr='Hacked')
     check('saving all the same is refused', val('nr', f"id = '{c}'") == f'{CODE} C')
 
@@ -176,6 +219,12 @@ try:
     status = lambda: sql(f"SELECT status_code FROM application.service WHERE id = '{task}'")
     check('the task can be completed', status() == 'completed', work.text[-400:])
     check('then nothing can be changed', 'Delete' not in work.get(vlist).text and work.get(new).status == 403 and 'valuation:save' not in work.get(page(c)).raw)
+    change(cls, a, '01SEC_Unrestricted', 'Court order')
+    check('but the level can, also then', level(a) == '-|01SEC_Unrestricted', cls.text[-300:])
+    sql(f"UPDATE application.application SET status_code = 'completed' WHERE id = '{job}'")
+    change(cls, a, '03SEC_Confidential', 'Settled')
+    check('and once the job is closed', level(a) == '03SEC_Confidential|03SEC_Confidential', cls.text[-300:])
+    sql(f"UPDATE application.application SET status_code = 'lodged' WHERE id = '{job}'")
     press(work.get(path), path, 'tasks', 'Reopen', 'Manage Valuations')
     press(work.get(path), path, 'tasks', 'Start', 'Manage Valuations') if status() == 'lodged' else None
     check('and reopened, with its valuations', status() == 'pending' and count() == '2' and work.get(new).status == 200, status())
@@ -195,6 +244,7 @@ finally:
         CREATE TEMP TABLE d AS SELECT source_id id FROM application.application_uses_source WHERE application_id IN (SELECT id FROM j);
         CREATE TEMP TABLE a AS SELECT address_id id FROM party.party WHERE id IN (SELECT p FROM j) AND address_id IS NOT NULL;
         CREATE TEMP TABLE f AS SELECT ext_archive_id id FROM source.source WHERE id IN (SELECT id FROM d);
+        DELETE FROM administrative.valuation_level_change WHERE change_user = 'zv_class';
         DELETE FROM administrative.valuation WHERE ba_unit_id LIKE '{CODE}p%';
         DELETE FROM transaction.transaction WHERE from_service_id IN (SELECT id FROM application.service WHERE application_id IN (SELECT id FROM j));
         DELETE FROM application.application_property WHERE application_id IN (SELECT id FROM j); DELETE FROM application.service WHERE application_id IN (SELECT id FROM j); DELETE FROM application.application WHERE id IN (SELECT id FROM j);

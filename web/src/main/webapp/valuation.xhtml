@@ -27,13 +27,11 @@
         <div><p:outputLabel for="date" value="Date of valuation *"/><p:datePicker id="date" value="#{valuationBean.date}" pattern="dd/MM/yyyy" timeZone="#{labels.timeZone}" showIcon="true" showOnFocus="false" disabled="#{!valuationBean.workable}" converterMessage="The date must look like 31/12/2026."/></div>
         <div><p:outputLabel for="type" value="Type *"/><p:selectOneMenu id="type" value="#{valuationBean.type}" disabled="#{!valuationBean.workable}"><f:selectItem itemLabel="Choose..." itemValue=""/><f:selectItems value="#{valuationBean.types}"/></p:selectOneMenu></div>
         <div><p:outputLabel for="valuer" value="Valuer, or source of the valuation"/><p:inputText id="valuer" value="#{valuationBean.valuer}" maxlength="250" disabled="#{!valuationBean.workable}"/></div>
-        <ui:fragment rendered="#{!empty valuationBean.classifications}"><div><p:outputLabel for="classification" value="Who may see it"/>
-          <p:selectOneMenu id="classification" value="#{valuationBean.classification}" disabled="#{!valuationBean.workable}"><f:selectItem itemLabel="Everyone who can see the job" itemValue=""/><f:selectItems value="#{valuationBean.classifications}"/></p:selectOneMenu></div></ui:fragment>
       </div>
-      <p>The amount is always shown only to users cleared for confidential information.</p>
+      <h:panelGroup layout="block" rendered="#{valuationBean.id == null}"><p>A new valuation is Confidential, and so are the documents ticked below: only users cleared for confidential information can see them.</p></h:panelGroup>
       <div class="fields wide"><div><p:outputLabel for="description" value="Description"/><h:inputTextarea id="description" value="#{valuationBean.description}" rows="4" disabled="#{!valuationBean.workable}"/></div></div>
       <h2>Documents *</h2>
-      <p>At least one, such as the valuation report.</p>
+      <p>At least one, such as the valuation report. A document ticked here gets the same level as the valuation, wherever it is used.</p>
       <h:outputText value="The job has no documents. Add them on the job first, then tick them here." rendered="#{empty valuationBean.documentItems}"/>
       <h:selectManyCheckbox id="documents" value="#{valuationBean.documents}" layout="pageDirection" styleClass="ticks" disabled="#{!valuationBean.workable}" rendered="#{!empty valuationBean.documentItems}"><f:selectItems value="#{valuationBean.documentItems}"/></h:selectManyCheckbox>
       <div class="actions">
@@ -41,5 +39,22 @@
         <h:link value="#{valuationBean.workable ? 'Cancel' : 'Back to the list'}" outcome="/valuation-list"><f:param name="task" value="#{valuationBean.task}"/></h:link>
       </div>
     </h:form>
+    <h:panelGroup id="security" layout="block" rendered="#{valuationBean.id != null}">
+      <h2>Who may see it</h2>
+      <p id="level">#{valuationBean.currentLevel}</p>
+      <h:form id="levels" autocomplete="off" rendered="#{valuationBean.levelChangeable}">
+        <p>A change is for the valuation, its amount and its documents, and can be made at any time. Save other changes above first.</p>
+        <div class="fields"><div><p:outputLabel for="level" value="Change to *"/><p:selectOneMenu id="level" value="#{valuationBean.newLevel}"><f:selectItem itemLabel="Choose..." itemValue=""/><f:selectItems value="#{valuationBean.classifications}"/></p:selectOneMenu></div></div>
+        <div class="fields wide"><div><p:outputLabel for="reason" value="Reason, such as an offer-back claim or a court order *"/><p:inputText id="reason" value="#{valuationBean.reason}" maxlength="500"/></div></div>
+        <div class="actions"><p:commandButton id="change" value="Change who may see it" action="#{valuationBean.changeLevel}" ajax="false" styleClass="ui-button-secondary" onclick="if (!confirm('Change who may see this valuation, its amount and its documents?')) return false;"/></div>
+      </h:form>
+      <p:dataTable id="changes" value="#{valuationBean.levelChanges}" var="c" size="small" rendered="#{!empty valuationBean.levelChanges}">
+        <p:column headerText="Changed"><h:outputText value="#{c.changeTime}"><f:convertDateTime pattern="d MMM yyyy HH:mm" timeZone="#{labels.timeZone}"/></h:outputText></p:column>
+        <p:column headerText="By">#{c.person}</p:column>
+        <p:column headerText="From">#{valuationBean.before(c)}</p:column>
+        <p:column headerText="To">#{valuationBean.after(c)}</p:column>
+        <p:column headerText="Reason">#{c.reason}</p:column>
+      </p:dataTable>
+    </h:panelGroup>
   </ui:define>
 </ui:composition>

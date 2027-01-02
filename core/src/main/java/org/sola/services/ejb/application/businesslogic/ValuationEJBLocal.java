@@ -5,6 +5,7 @@ import java.util.List;
 import org.sola.services.common.ejbs.AbstractEJBLocal;
 import org.sola.services.ejb.administrative.repository.entities.BaUnitBasic;
 import org.sola.services.ejb.administrative.repository.entities.Valuation;
+import org.sola.services.ejb.administrative.repository.entities.ValuationLevelChange;
 import org.sola.services.ejb.administrative.repository.entities.ValuationType;
 
 /** The valuations task of SOLA State Land, and all valuations of one property. */
@@ -19,6 +20,12 @@ public interface ValuationEJBLocal extends AbstractEJBLocal {
 
     /** Saves a valuation and gives its id. */
     String saveValuation(String taskId, ValuationDetails details);
+
+    /** Changes who may see a valuation, its amount and its documents, also after the task or job is closed. The reason is kept. */
+    LevelOutcome changeLevel(String taskId, String valuationId, int rowVersion, String levelCode, String reason);
+
+    /** The changes of level of a valuation the user may see, the newest first. */
+    List<ValuationLevelChange> getLevelChanges(String taskId, String valuationId);
 
     void removeValuation(String taskId, String valuationId);
 
