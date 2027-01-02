@@ -1,4 +1,4 @@
-<ui:composition template="/WEB-INF/page.xhtml" xmlns:ui="jakarta.faces.facelets" xmlns:h="jakarta.faces.html" xmlns:f="jakarta.faces.core" xmlns:p="primefaces">
+<ui:composition template="/WEB-INF/page.xhtml" xmlns:ui="jakarta.faces.facelets" xmlns:h="jakarta.faces.html" xmlns:f="jakarta.faces.core" xmlns:p="primefaces" xmlns:pt="jakarta.faces.passthrough">
   <ui:define name="title">People to notify</ui:define>
   <ui:define name="content">
     <f:metadata><f:viewParam name="task" value="#{notifyListBean.task}"/><f:viewParam name="from" value="#{notifyListBean.from}"/><f:viewParam name="name" value="#{notifyListBean.name}"/><f:viewAction action="#{notifyListBean.load}"/></f:metadata>
@@ -38,6 +38,14 @@
         <h2>Record service for the people ticked</h2>
         <ui:include src="/WEB-INF/attempt.xhtml"><ui:param name="bean" value="#{notifyListBean}"/></ui:include>
         <div class="actions"><p:commandButton id="record" value="Record service" action="#{notifyListBean.record}" ajax="false"/></div>
+        <h2>Write letters</h2>
+        <p>One letter for each person, about all their properties on this job, in one PDF to print. It is kept with the job's documents. Producing letters does not count as service.</p>
+        <ui:include src="/WEB-INF/letter.xhtml"><ui:param name="letter" value="#{notifyListBean.letter}"/></ui:include>
+        <div class="actions">
+          <p:commandButton id="checkLetters" value="Check" action="#{notifyListBean.checkLetters}" ajax="false" styleClass="ui-button-secondary"/>
+          <p:commandButton id="sampleLetter" value="Show a sample" action="#{notifyListBean.sampleLetter}" ajax="false" styleClass="ui-button-secondary" pt:formtarget="_blank"/>
+          <p:commandButton id="produceLetters" value="Produce the letters" action="#{notifyListBean.produceLetters}" ajax="false" onclick="if (!confirm('Produce the letters and keep them with the job?')) return false;"/>
+        </div>
         <h2>Send an email to the people ticked</h2>
         <h:outputText id="emailOff" value="Emails are not sent from here at present." rendered="#{!notifyListBean.emailOn}"/>
         <ui:fragment rendered="#{notifyListBean.emailOn}">

@@ -84,6 +84,7 @@ Not compared yet: search, admin and system components, and business rules with t
 | Repeated wrong passwords | No limit | After 5 in 15 minutes the user name has to wait |
 | Emails that cannot be sent | Given up after five attempts and deleted, also while the mail server is down; an administrator may get an email | While the mail server cannot be reached they wait, without counting. A refused address is given up at once. The result is shown with the notice; no email to an administrator |
 | Mail account | Set up in the application server, with the password readable in its configuration | On the Settings screen, with the password encrypted and never shown again. The setting `email-mailer-jndi-name` is not used |
+| Letters | State Land has a few with fixed wording (lease offer, lease refusal); none for people to notify | Letters to people to notify, as one PDF kept with the job's documents; the wording is edited on screen. Protected people are left out, as everyone who can see the job can open the PDF |
 | Emails sent together | In one transaction, so a fault in one could send others again | Each in its own |
 | Business rules that are not met but do not stop a task | Shown by the desktop screens | Shown in the web pages too |
 | Completing the objections task with objections unsettled | Nothing said | Allowed, with a warning: the business rule `objections-all-settled` |

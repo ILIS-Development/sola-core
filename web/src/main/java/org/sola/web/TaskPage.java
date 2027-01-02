@@ -93,6 +93,11 @@ public abstract class TaskPage implements Serializable {
         FacesContext.getCurrentInstance().addMessage(null, new FacesMessage(severity, text, null));
     }
 
+    /** For a message on this page only, when it is not left. */
+    static void say(FacesMessage.Severity severity, String text) {
+        FacesContext.getCurrentInstance().addMessage(null, new FacesMessage(severity, text, null));
+    }
+
     /** A date as the pages show it. */
     static String day(Date date) {
         return DateTimeFormatter.ofPattern("d MMM yyyy", Locale.ENGLISH).format(Instant.ofEpochMilli(date.getTime()).atZone(ZoneId.systemDefault()));

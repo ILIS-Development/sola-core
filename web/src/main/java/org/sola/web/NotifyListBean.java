@@ -1,23 +1,32 @@
 package org.sola.web;
 
+import jakarta.ejb.EJB;
 import jakarta.faces.application.FacesMessage;
+import jakarta.faces.context.ExternalContext;
+import jakarta.faces.context.FacesContext;
 import jakarta.faces.view.ViewScoped;
 import jakarta.inject.Inject;
 import jakarta.inject.Named;
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
+import java.util.function.BiConsumer;
 import java.util.stream.Collectors;
 import org.sola.common.RolesConstants;
 import org.sola.common.SOLAException;
 import org.sola.common.messaging.ClientMessage;
 import org.sola.services.ejb.application.businesslogic.EmailDetails;
 import org.sola.services.ejb.application.businesslogic.EmailOutcome;
+import org.sola.services.ejb.application.businesslogic.LetterEJBLocal;
+import org.sola.services.ejb.application.businesslogic.LetterOutcome;
 import org.sola.services.ejb.application.businesslogic.TemplateUse;
 import org.sola.services.ejb.application.repository.entities.Application;
 import org.sola.services.ejb.application.repository.entities.Notify;
@@ -30,6 +39,11 @@ public class NotifyListBean extends TaskPage {
 
     private static final int PAGE = 50;
 
+    /** More names than this do not help on the screen. */
+    private static final int NAMES = 20;
+
+    @EJB
+    private transient LetterEJBLocal letters;
     @Inject
     private Labels labels;
 
@@ -43,6 +57,7 @@ public class NotifyListBean extends TaskPage {
     private AttemptForm attempt;
     private boolean emailOn;
     private EmailForm email;
+    private LetterForm letter;
 
     public NotifyListBean() {
         super(RolesConstants.SERVICE_START_NOTIFY);
@@ -57,6 +72,8 @@ public class NotifyListBean extends TaskPage {
             attempts = workflow.getAttempts(getTask(), people.stream().map(Notify::getId).toList());
             emailOn = workflow.isEmailOn();
             email = new EmailForm(TemplateUse.NOTICE, workflow.getEmailTemplates(TemplateUse.NOTICE, Labels.LANGUAGE));
+            letter = new LetterForm(workflow.getEmailTemplates(TemplateUse.LETTER, Labels.LANGUAGE));
+            letter.useOnlyOne();
             attempt = new AttemptForm(true, workflow, documentItems(job, null, labels));
         }
     }
@@ -111,8 +128,83 @@ public class NotifyListBean extends TaskPage {
         });
     }
 
+    /** Tells what producing the letters would give. Nothing is kept. */
+    public String checkLetters() {
+        return attempt(() -> {
+            LetterOutcome outcome = letters.checkLetters(getTask(), forLetters(), letter.details());
+            say(FacesMessage.SEVERITY_INFO, count(outcome.letters()) + " would be produced. Nothing is kept yet.");
+            explain(outcome, TaskPage::say);
+            return null;
+        });
+    }
+
+    /** Opens the first letter, in a new window as the page asks for that. */
+    public String sampleLetter() {
+        return attempt(() -> {
+            byte[] sample = letters.getSample(getTask(), forLetters(), letter.details());
+            ExternalContext external = external();
+            external.responseReset();
+            external.setResponseContentType("application/pdf");
+            external.setResponseContentLength(sample.length);
+            external.setResponseHeader("Content-Disposition", "inline; filename=\"sample-letter.pdf\"");
+            try {
+                external.getResponseOutputStream().write(sample);
+            } catch (IOException ex) {
+                throw new UncheckedIOException(ex);
+            }
+            FacesContext.getCurrentInstance().responseComplete();
+            return null;
+        });
+    }
+
+    public String produceLetters() {
+        return attempt(() -> {
+            LetterOutcome outcome = letters.produceLetters(getTask(), forLetters(), letter.details());
+            tell(count(outcome.letters()) + " produced, in one PDF under Documents on the job. Record service once they are posted or delivered.");
+            explain(outcome, TaskPage::tell);
+            return filter() + (from == 0 ? "" : "&from=" + from);
+        });
+    }
+
+    /** Null for everyone. */
+    private Set<String> forLetters() {
+        Set<String> ids = letter.isEveryone() ? null : ticked();
+        if (ids != null && ids.isEmpty()) {
+            throw new SOLAException(ClientMessage.CHECK_NOTICE_PEOPLE);
+        }
+        return ids;
+    }
+
+    private void explain(LetterOutcome outcome, BiConsumer<FacesMessage.Severity, String> say) {
+        List<String> without = outcome.withoutAddress();
+        if (!without.isEmpty()) {
+            say.accept(FacesMessage.SEVERITY_WARN, (without.size() == 1 ? "1 person has" : without.size() + " people have") + " no postal address in their record, "
+                    + (letter.isWithoutAddress() ? "so their letters are for delivery by hand: " : "so there is no letter for them: ") + without.stream().limit(NAMES).collect(Collectors.joining(", "))
+                    + (without.size() > NAMES ? " and " + (without.size() - NAMES) + " more." : "."));
+        }
+        int leftOut = outcome.leftOut().size();
+        if (leftOut > 0) {
+            List<String> known = outcome.leftOut().stream().filter(Objects::nonNull).toList();
+            say.accept(FacesMessage.SEVERITY_WARN, (leftOut == 1 ? "1 person is" : leftOut + " people are")
+                    + " left out, as they or their property are protected and everyone who can see the job could read the letters. Write to them separately"
+                    + (known.isEmpty() ? "." : ": " + known.stream().limit(NAMES).collect(Collectors.joining(", ")) + (known.size() < leftOut || known.size() > NAMES ? " and others." : ".")));
+        }
+        if (outcome.allProperties() > 0) {
+            say.accept(FacesMessage.SEVERITY_WARN, count(outcome.allProperties()) + " naming all properties of the job, as none is ticked for the person. Tick them on the person's page first.");
+        }
+    }
+
+    private static String count(int letters) {
+        return letters == 1 ? "1 letter" : letters + " letters";
+    }
+
+    public LetterForm getLetter() {
+        return letter;
+    }
+
+    /** In the order of the list. */
     private Set<String> ticked() {
-        return people.stream().map(Notify::getId).filter(id -> Boolean.TRUE.equals(ticks.get(id))).collect(Collectors.toSet());
+        return people.stream().map(Notify::getId).filter(id -> Boolean.TRUE.equals(ticks.get(id))).collect(Collectors.toCollection(LinkedHashSet::new));
     }
 
     private String names(Set<String> ids) {

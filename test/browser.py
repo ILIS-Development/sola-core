@@ -39,7 +39,7 @@ try:
     for _ in range(100):
         try: T=json.load(urllib.request.urlopen(f'http://127.0.0.1:{port}/json',timeout=2)); break
         except Exception: time.sleep(.25)
-    c=CDP([x for x in T if x['type']=='page'][0]['webSocketDebuggerUrl']); c.cmd('Runtime.enable'); c.cmd('Page.enable')
+    first=[x for x in T if x['type']=='page'][0]['webSocketDebuggerUrl']; me=first.split('/')[-1]; c=CDP(first); c.cmd('Runtime.enable'); c.cmd('Page.enable')
     c.cmd('Page.addScriptToEvaluateOnNewDocument',source="window.blocked=[];document.addEventListener('securitypolicyviolation',e=>blocked.push(e.violatedDirective+' '+e.blockedURI+' '+e.sample))")
     def wait(e,s=15):
         end=time.time()+s
@@ -110,6 +110,23 @@ try:
         c.cmd('Page.navigate',url=base+'/settings.xhtml'); wait(el('settings:emailOn')+'!=null'); choose('settings:emailOn','Yes'); click('settings:saveEmail'); t('sending emails can be switched on',wait("document.body.innerText.includes('Sending emails is switched on')"),c.js('document.body.innerText')[:300]); shot('10f-settings'); t('every box in the settings is directly under its label',c.js(labels_ok)); c.js(el('account:host')+".scrollIntoView()"); shot('10f-account'); bad+=c.js('blocked')
         c.cmd('Page.navigate',url=back2); t('sending an email is offered',wait(el('notify:send')+'!=null')); click('notify:tickAll'); type_('notify:subject','Notice for job #{job}'); type_('notify:message','Dear #{name}'); c.js(el('notify:subject')+'.scrollIntoView()'); shot('10g-email')
         t('every box for the email is directly under its label',c.js(labels_ok)); c.js("window.asked=0;window.confirm=()=>{asked++;return true}"); click('notify:send'); t('people without an address are named',wait("document.body.innerText.includes('no valid email address: ')"),c.js('document.body.innerText')[:300]); bad+=c.js('blocked')
+        # Letters: the office first, then a check, a sample in a new window and the PDF on the job
+        c.cmd('Page.navigate',url=base+'/office.xhtml'); wait(el('office:name')+'!=null'); t('every box for the office is directly under its label',c.js(labels_ok))
+        if not c.js(el('office:name')+'.value'): type_('office:name','Trial Land Office')
+        if not c.js(el('office:address')+'.value'): type_('office:address','PO Box 1\nHoniara')
+        click('office:save'); t('the office is saved',wait("document.body.innerText.includes('New letters have these details')"),c.js('document.body.innerText')[:300]); shot('21-office'); bad+=c.js('blocked')
+        c.cmd('Page.navigate',url=back2); wait(el('notify:heading')+'!=null'); t('the starter letter is filled in',c.js(el('notify:heading')+".value.includes('#{property}')"))
+        choose('notify:everyone','Everyone on the list, on all pages'); choose('notify:withoutAddress','Write too, for delivery by hand'); t('every box for the letter is directly under its label',c.js(labels_ok)); c.js(el('notify:letterTemplate')+'.scrollIntoView()'); shot('22-letter')
+        click('notify:checkLetters'); t('the check tells how many letters there would be',wait("document.body.innerText.includes('would be produced')"),c.js('document.body.innerText')[:400]); t('the choices are kept',c.js(el('notify:everyone_input')+".value=='true'&&"+el('notify:withoutAddress_input')+".value=='true'")); shot('23-check'); bad+=c.js('blocked')
+        tabs=lambda:[x for x in json.load(urllib.request.urlopen(f'http://127.0.0.1:{port}/json',timeout=5)) if x['type']=='page']; n=len(tabs()); click('notify:sampleLetter'); end=time.time()+15
+        while len(tabs())==n and time.time()<end: time.sleep(.3)
+        t('the sample opens in a new window, and this page stays',len(tabs())==n+1 and c.js(el('notify:heading')+'!=null')); bad+=c.js('blocked')
+        for x in tabs():
+            if x['webSocketDebuggerUrl'].split('/')[-1]!=me: urllib.request.urlopen(f"http://127.0.0.1:{port}/json/close/{x['id']}",timeout=5)
+        c.js("window.asked=0;window.confirm=()=>{asked++;return false}"); click('notify:produceLetters'); time.sleep(1); t('producing asks first',c.js('window.asked')==1 and c.js("!document.body.innerText.includes('in one PDF under Documents')"))
+        c.js("window.confirm=()=>true"); click('notify:produceLetters'); t('the letters are produced',wait("document.body.innerText.includes('in one PDF under Documents')"),c.js('document.body.innerText')[:400]); shot('24-produced'); bad+=c.js('blocked')
+        c.cmd('Page.navigate',url=job); t('they are on the job',wait("document.body.innerText.includes('to people to notify, produced by')")); c.js("[...document.querySelectorAll('h2')].find(e=>e.textContent=='Documents').scrollIntoView()"); shot('25-documents')
+        c.cmd('Page.navigate',url=back2); wait(el('notify:add')+'!=null')
         c.js(el('notify:add')+'.click()'); t('the page for one person opens',wait(el('person:search')+'!=null')); t('every box is directly under its label',c.js(labels_ok))
         type_('person:search','an'); click('person:findPerson'); t('people are found without reloading the page',wait(el('person:partyId')+'!=null'),c.js('document.body.innerText')[:300]); shot('11-person'); bad+=c.js('blocked')
         c.cmd('Page.navigate',url=job); wait(task('Objections')+'!=null'); c.js(button(task('Objections'),'Start')+'.click()'); t('Start opens the objections',wait(el('objections:add')+'!=null')); click('objections:add'); t('its button opens the form',wait(el('objection:nr')+'!=null'))

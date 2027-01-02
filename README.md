@@ -1,7 +1,7 @@
 # SOLA core
 
 A shared, web based core for SOLA Registry and SOLA State Land, being built by ILIS-Development from FAO's open source SOLA software.
-Not an official FAO project. **Early work: a first trial only, not for real use.** It can log in, and find, open, create and change a job, add documents to it, work on its public display, notification and objection tasks, record how notices were served, send them by email, and ask people for information or corrections, as State Land or as Registry.
+Not an official FAO project. **Early work: a first trial only, not for real use.** It can log in, and find, open, create and change a job, add documents to it, work on its public display, notification and objection tasks, record how notices were served, send them by email, produce letters, and ask people for information or corrections, as State Land or as Registry.
 
 ## Aim
 One set of server code and one database structure. Settings decide whether an installation runs as Registry, State Land or both.
@@ -28,6 +28,10 @@ Needs only Docker. The database is not included: restore a State Land database (
 Fill in the mail account under Settings, send a test email, then switch sending on. If `settings_key` is lost or changed, the mail password has to be typed again.
 To try it without sending anything to anyone, put a password in the file `test_mail_password` and start with `--profile testmail`. That mail server keeps every email and shows them on
 port 8025. Its account: server `mail`, port 1025, no encryption, user `sola` and that password.
+
+### Letters
+Fill in the office under Settings, Office details. The wording is kept under Code lists, "Standard texts for emails and letters". The layout is `core/src/main/resources/org/sola/letters/letter.jrxml`, a JasperReports 7 design.
+A design holds code that the server runs, so it is part of the application and never uploaded. The PDF has to stay within the setting `max-file-size`: at the usual 10,000 KB, about 8,000 letters of one page.
 
 Before real use it needs HTTPS (with the session cookie marked secure).
 

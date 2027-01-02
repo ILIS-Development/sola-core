@@ -1,0 +1,56 @@
+<!-- The letterhead, and one letter for each record. The wording comes from the user. Made for JasperReports 7; open it with Jaspersoft Studio 7 to change the layout. -->
+<jasperReport name="letter" language="java" pageWidth="595" pageHeight="842" columnWidth="481" leftMargin="57" rightMargin="57" topMargin="40" bottomMargin="36">
+  <style name="text" default="true" fontName="DejaVu Sans" fontSize="9.5"/>
+  <parameter name="OFFICE" class="java.lang.String"/>
+  <parameter name="OFFICE_DETAILS" class="java.lang.String"/>
+  <parameter name="LOGO" class="java.awt.Image"/>
+  <parameter name="DAY" class="java.lang.String"/>
+  <parameter name="JOB" class="java.lang.String"/>
+  <field name="number" class="java.lang.Integer"/>
+  <field name="person" class="java.lang.String"/>
+  <field name="address" class="java.lang.String"/>
+  <field name="heading" class="java.lang.String"/>
+  <field name="text" class="java.lang.String"/>
+  <group name="letter" startNewPage="true" resetPageNumber="true">
+    <expression><![CDATA[$F{number}]]></expression>
+    <groupHeader>
+      <band height="225">
+        <element kind="image" x="0" y="0" width="110" height="70" scaleImage="RetainShape" hImageAlign="Left" vImageAlign="Top" usingCache="true" onErrorType="Blank">
+          <expression><![CDATA[$P{LOGO}]]></expression>
+        </element>
+        <element kind="textField" x="125" y="2" width="356" height="18" fontSize="13" bold="true" hTextAlign="Right" textAdjust="StretchHeight">
+          <expression><![CDATA[$P{OFFICE}]]></expression>
+        </element>
+        <element kind="textField" positionType="Float" x="125" y="22" width="356" height="44" fontSize="8" hTextAlign="Right" textAdjust="StretchHeight">
+          <expression><![CDATA[$P{OFFICE_DETAILS}]]></expression>
+        </element>
+        <element kind="line" positionType="Float" x="0" y="76" width="481" height="1"><pen lineWidth="0.7" lineColor="#1D4E5F"/></element>
+        <element kind="textField" positionType="Float" x="0" y="100" width="260" height="62" textAdjust="StretchHeight">
+          <expression><![CDATA[$F{address} == null ? $F{person} : $F{person} + "\n" + $F{address}]]></expression>
+        </element>
+        <element kind="textField" positionType="Float" x="281" y="100" width="200" height="14" hTextAlign="Right">
+          <expression><![CDATA[$P{DAY}]]></expression>
+        </element>
+        <element kind="textField" positionType="Float" x="0" y="190" width="481" height="16" fontSize="11" bold="true" textAdjust="StretchHeight">
+          <expression><![CDATA[$F{heading}]]></expression>
+        </element>
+      </band>
+    </groupHeader>
+  </group>
+  <detail>
+    <band height="20" splitType="Stretch">
+      <element kind="textField" x="0" y="0" width="481" height="20" textAdjust="StretchHeight">
+        <paragraph lineSpacing="Proportional" lineSpacingSize="1.2"/>
+        <expression><![CDATA[$F{text}]]></expression>
+      </element>
+    </band>
+  </detail>
+  <pageFooter height="20">
+    <element kind="textField" x="0" y="8" width="300" height="12" fontSize="7.5">
+      <expression><![CDATA["Job " + $P{JOB}]]></expression>
+    </element>
+    <element kind="textField" x="381" y="8" width="100" height="12" fontSize="7.5" hTextAlign="Right">
+      <expression><![CDATA["Page " + $V{PAGE_NUMBER}]]></expression>
+    </element>
+  </pageFooter>
+</jasperReport>

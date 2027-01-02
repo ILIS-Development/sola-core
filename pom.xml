@@ -12,6 +12,8 @@
   </modules>
   <properties>
     <maven.compiler.release>21</maven.compiler.release>
+    <!-- At least 7.0.7: older versions have published security holes -->
+    <jasperreports.version>7.1.1</jasperreports.version>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <project.build.outputTimestamp>2026-12-27T00:00:00Z</project.build.outputTimestamp>
   </properties>
@@ -20,6 +22,10 @@
       <dependency><groupId>jakarta.platform</groupId><artifactId>jakarta.jakartaee-api</artifactId><version>11.0.0</version><scope>provided</scope></dependency>
       <dependency><groupId>org.mybatis</groupId><artifactId>mybatis</artifactId><version>3.5.19</version></dependency>
       <dependency><groupId>org.locationtech.jts</groupId><artifactId>jts-core</artifactId><version>1.20.0</version></dependency>
+      <dependency><groupId>net.sf.jasperreports</groupId><artifactId>jasperreports</artifactId><version>${jasperreports.version}</version></dependency>
+      <dependency><groupId>net.sf.jasperreports</groupId><artifactId>jasperreports-pdf</artifactId><version>${jasperreports.version}</version></dependency>
+      <dependency><groupId>net.sf.jasperreports</groupId><artifactId>jasperreports-jdt</artifactId><version>${jasperreports.version}</version></dependency>
+      <dependency><groupId>net.sf.jasperreports</groupId><artifactId>jasperreports-fonts</artifactId><version>${jasperreports.version}</version></dependency>
       <dependency><groupId>org.primefaces</groupId><artifactId>primefaces</artifactId><version>16.0.6</version></dependency>
       <dependency><groupId>org.junit.jupiter</groupId><artifactId>junit-jupiter</artifactId><version>5.11.4</version><scope>test</scope></dependency>
     </dependencies>
