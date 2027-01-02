@@ -9,6 +9,7 @@
       <p:column headerText="Amount"><h:outputText value="Restricted" rendered="#{r.redacted}"/><h:outputText value="#{r.amount}" rendered="#{!r.redacted}"><f:convertNumber pattern="#,##0.00" locale="en"/></h:outputText></p:column>
       <p:column headerText="Date"><h:outputText value="#{r.valuationDate}"><f:convertDateTime pattern="d MMM yyyy" timeZone="#{labels.timeZone}"/></h:outputText></p:column>
       <p:column headerText="Type">#{propertyValuationsBean.types.name(r.typeCode)}</p:column>
+      <p:column headerText="Valuer">#{r.source}</p:column>
       <p:column headerText="Description">#{r.description}</p:column>
       <p:column headerText="Documents">#{r.sourceList == null ? 0 : r.sourceList.size()}</p:column>
     </p:dataTable>

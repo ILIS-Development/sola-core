@@ -69,7 +69,7 @@ try:
     offered = re.search(r'<select[^>]*name="valuation:type_input".*?</select>', work.raw, re.S).group(0)
     check('the six types of SOLA are offered', all(f'value="{c}"' in offered for c in ('mass', 'market', 'valueInUse', 'investment', 'insurable', 'liquidation')))
     check('so are the properties of the job', f'value="{CODE}p1"' in work.raw and f'value="{CODE}p2"' in work.raw and f'value="{CODE}p3"' not in work.raw)
-    good = dict(property_input=f'{CODE}p1', nr=f'{CODE} A', amount='310,000.50', date_input='01/11/2026', type_input='market', description='Kerb <b>side</b>', documents=report)
+    good = dict(property_input=f'{CODE}p1', nr=f'{CODE} A', amount='310,000.50', date_input='01/11/2026', type_input='market', description='Kerb <b>side</b>', valuer='Vera <i>Valuer</i>', documents=report)
     for name, change, text in (('a property', {'property_input': ''}, 'Choose the property'), ('a reference', {'nr': ' '}, 'Fill in the reference'), ('a date', {'date_input': ''}, 'Fill in the reference, the date'),
                                ('a type', {'type_input': ''}, 'Fill in the reference, the date and the type'), ('an amount', {'amount': ''}, 'Fill in the amount'), ('a document', {'documents': []}, 'Tick at least one document')):
         save(work.get(new), new, **(good | change))
@@ -86,7 +86,8 @@ try:
     save(work.get(new), new, **good)
     a = byref('A')
     check('it is saved and listed', '/valuation-list.xhtml' in work.url and rows(work, f'{CODE} A', f'{CODE} 1', '310,000.50', '1 Nov 2026', 'Market', '>1<'), work.text[-500:])
-    check('its text is shown as plain text', '<b>side' not in work.raw)
+    check('its text is shown as plain text', '<b>side' not in work.raw and '<i>Val' not in work.raw)
+    check('the valuer is stored and listed', val('source', f"id = '{a}'") == 'Vera <i>Valuer</i>' and rows(work, f'{CODE} A', 'Vera <i>Valuer</i>'))
     check('amount, date and type are stored', val("amount || '|' || valuation_date::date || '|' || type_code || '|' || ba_unit_id", f"id = '{a}'") == f'310000.50|2026-11-01|market|{CODE}p1')
     check('it belongs to the transaction of the task', val('transaction_id', f"id = '{a}'") == sql(f"SELECT id FROM transaction.transaction WHERE from_service_id = '{task}'") != '')
     check('and has its document', sql(f"SELECT string_agg(source_id, ',') FROM administrative.source_describes_valuation WHERE valuation_id = '{a}'") == report)
@@ -136,6 +137,7 @@ try:
     check('a level is saved', val('classification_code', f"id = '{a}'") == '03SEC_Confidential', cls.text[-300:])
     check('those below it do not see the valuation at all', not rows(low.get(vlist), f'{CODE} A2') and low.get(page(a)).status == 404 and rows(low.get(vlist), f'{CODE} C'))
     save(work.get(page(a)), page(a), description='Changed', documents=report)
+    check('a change of something else keeps the valuer', val('source', f"id = '{a}'") == 'Vera <i>Valuer</i>')
     check('a change by someone without the role keeps the level', val("classification_code || description", f"id = '{a}'") == '03SEC_ConfidentialChanged')
 
     # All valuations of a property
@@ -144,6 +146,7 @@ try:
     check('but not for one without a record, or one the user may not see', len(re.findall('property-valuations', work.raw)) == 2, len(re.findall('property-valuations', work.raw)))
     shown = [r for r in rows(look.get(prop(1)), CODE) if 'href' in r or CODE in r]
     check('a property lists its valuations, the newest first', len(shown) == 2 and f'{CODE} A2' in shown[0] and f'{CODE} C' in shown[1], len(shown))
+    check('with the valuer', 'Vera <i>Valuer</i>' in unescape(shown[0]))
     check('with no way to change them', not any(w in look.raw for w in ('>Delete<', '>Save<')))
     check('each opens under its task', f'valuation.xhtml?task={task}' in look.text)
     check('without clearance some or all is hidden', not rows(low.get(prop(1)), f'{CODE} A2') and rows(low, f'{CODE} C', 'Restricted') and '250,000' not in low.text)

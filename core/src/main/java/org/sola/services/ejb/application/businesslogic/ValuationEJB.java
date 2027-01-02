@@ -110,6 +110,7 @@ public class ValuationEJB extends AbstractEJB implements ValuationEJBLocal {
         valuation.setNr(details.nr().trim());
         valuation.setValuationDate(details.valuationDate());
         valuation.setTypeCode(details.typeCode());
+        valuation.setSource(details.valuer());
         valuation.setDescription(details.description());
         valuation.setSourceList(null);
         String id = getRepository().saveEntity(valuation).getId();

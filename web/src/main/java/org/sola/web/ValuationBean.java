@@ -51,6 +51,7 @@ public class ValuationBean extends TaskPage {
     private boolean amountHidden;
     private Date date;
     private String type;
+    private String valuer;
     private String description;
     private String classification;
     private String[] documents = {};
@@ -87,6 +88,7 @@ public class ValuationBean extends TaskPage {
             amountHidden = valuation.isRedacted();
             date = valuation.getValuationDate();
             type = valuation.getTypeCode();
+            valuer = valuation.getSource();
             description = valuation.getDescription();
             classification = valuation.getClassificationCode();
             if (classification != null && !classifications.isEmpty() && !classifications.containsValue(classification)) {
@@ -131,7 +133,7 @@ public class ValuationBean extends TaskPage {
 
     public String save() {
         return attempt(() -> {
-            valuations.saveValuation(getTask(), new ValuationDetails(getId(), version, property, nr, number(amount), date, type, description, classification, ticked(documents)));
+            valuations.saveValuation(getTask(), new ValuationDetails(getId(), version, property, nr, number(amount), date, type, valuer, description, classification, ticked(documents)));
             tell("Saved.");
             return page("valuation-list");
         });
@@ -216,6 +218,14 @@ public class ValuationBean extends TaskPage {
 
     public void setType(String type) {
         this.type = type;
+    }
+
+    public String getValuer() {
+        return valuer;
+    }
+
+    public void setValuer(String valuer) {
+        this.valuer = valuer;
     }
 
     public String getDescription() {

@@ -26,6 +26,7 @@
         <ui:fragment rendered="#{valuationBean.amountHidden}"><div><h:outputLabel for="hidden" value="Amount"/><p:inputText id="hidden" value="Restricted" disabled="true"/></div></ui:fragment>
         <div><p:outputLabel for="date" value="Date of valuation *"/><p:datePicker id="date" value="#{valuationBean.date}" pattern="dd/MM/yyyy" timeZone="#{labels.timeZone}" showIcon="true" showOnFocus="false" disabled="#{!valuationBean.workable}" converterMessage="The date must look like 31/12/2026."/></div>
         <div><p:outputLabel for="type" value="Type *"/><p:selectOneMenu id="type" value="#{valuationBean.type}" disabled="#{!valuationBean.workable}"><f:selectItem itemLabel="Choose..." itemValue=""/><f:selectItems value="#{valuationBean.types}"/></p:selectOneMenu></div>
+        <div><p:outputLabel for="valuer" value="Valuer, or source of the valuation"/><p:inputText id="valuer" value="#{valuationBean.valuer}" maxlength="250" disabled="#{!valuationBean.workable}"/></div>
         <ui:fragment rendered="#{!empty valuationBean.classifications}"><div><p:outputLabel for="classification" value="Who may see it"/>
           <p:selectOneMenu id="classification" value="#{valuationBean.classification}" disabled="#{!valuationBean.workable}"><f:selectItem itemLabel="Everyone who can see the job" itemValue=""/><f:selectItems value="#{valuationBean.classifications}"/></p:selectOneMenu></div></ui:fragment>
       </div>
